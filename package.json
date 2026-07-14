@@ -1,0 +1,13 @@
+{
+  "name": "stalllease-manager-workspace",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "node tools/dev.mjs",
+    "dev:demo": "node tools/dev.mjs --profile demo",
+    "dev:mysql": "node tools/dev.mjs --profile mysql",
+    "backend": "node tools/dev.mjs --only backend",
+    "backend:mysql": "node tools/dev.mjs --only backend --profile mysql",
+    "frontend": "npm --prefix frontend run dev"
+  }
+}

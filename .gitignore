@@ -1,0 +1,38 @@
+﻿# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Java / Maven
+target/
+*.class
+*.jar
+*.war
+
+# Node.js / Frontend
+node_modules/
+.pnpm-store/
+dist/
+.vite/
+coverage/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+*.err.log
+
+# Runtime files
+uploads/
+
+# Generated inspection files
+*.inspect.ndjson
+
+# Operating system
+.DS_Store
+Thumbs.db
