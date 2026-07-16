@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS app_users (
   password_hash VARCHAR(100) NOT NULL,
   role VARCHAR(30) NOT NULL,
   enabled BOOLEAN NOT NULL DEFAULT TRUE,
-  email_verified BOOLEAN NOT NULL DEFAULT TRUE,
+  email_verified BOOLEAN NOT NULL DEFAULT FALSE,
   last_login_at DATETIME(6) NULL,
   created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
@@ -50,6 +50,34 @@ CREATE TABLE IF NOT EXISTS password_reset_otps (
   KEY idx_password_reset_otps_email (email),
   KEY idx_password_reset_otps_consumed (consumed_at),
   KEY idx_password_reset_otps_expires (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS email_verification_otps (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  email VARCHAR(160) NOT NULL,
+  otp_hash VARCHAR(100) NOT NULL,
+  expires_at DATETIME(6) NOT NULL,
+  attempts INT NOT NULL DEFAULT 0,
+  resend_count INT NOT NULL DEFAULT 0,
+  last_sent_at DATETIME(6) NOT NULL,
+  consumed_at DATETIME(6) NULL,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  KEY idx_email_verification_otps_email (email),
+  KEY idx_email_verification_otps_consumed (consumed_at),
+  KEY idx_email_verification_otps_expires (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS system_settings (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  setting_key VARCHAR(80) NOT NULL,
+  setting_value VARCHAR(500) NOT NULL,
+  description VARCHAR(240) NOT NULL,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_system_settings_key (setting_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =========================================================
@@ -147,6 +175,29 @@ CREATE TABLE IF NOT EXISTS stalls (
   CONSTRAINT chk_stalls_status CHECK (status IN ('AVAILABLE', 'RESERVED', 'OCCUPIED', 'MAINTENANCE'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS public_lease_inquiries (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  stall_id BIGINT NULL,
+  full_name VARCHAR(120) NOT NULL,
+  email VARCHAR(160) NOT NULL,
+  phone VARCHAR(30) NOT NULL,
+  business_line VARCHAR(160) NOT NULL,
+  desired_start_date DATE NULL,
+  message TEXT NULL,
+  status VARCHAR(30) NOT NULL DEFAULT 'NEW',
+  staff_note TEXT NULL,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  KEY idx_public_inquiries_stall (stall_id),
+  KEY idx_public_inquiries_status (status),
+  KEY idx_public_inquiries_email (email),
+  CONSTRAINT fk_public_inquiries_stall
+    FOREIGN KEY (stall_id) REFERENCES stalls (id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT chk_public_inquiries_status CHECK (status IN ('NEW', 'CONTACTED', 'CONVERTED', 'CLOSED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- =========================================================
 -- 4. Lease application, contract, payment/invoice
 -- =========================================================
@@ -197,6 +248,9 @@ CREATE TABLE IF NOT EXISTS lease_contracts (
   terms TEXT NULL,
   created_by_id BIGINT NOT NULL,
   activated_at DATETIME(6) NULL,
+  terminated_at DATETIME(6) NULL,
+  termination_reason TEXT NULL,
+  terminated_by_id BIGINT NULL,
   created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (id),
@@ -206,6 +260,7 @@ CREATE TABLE IF NOT EXISTS lease_contracts (
   KEY idx_lease_contracts_stall (stall_id),
   KEY idx_lease_contracts_status (status),
   KEY idx_lease_contracts_created_by (created_by_id),
+  KEY idx_lease_contracts_terminated_by (terminated_by_id),
   CONSTRAINT fk_lease_contracts_application
     FOREIGN KEY (lease_application_id) REFERENCES lease_applications (id)
     ON UPDATE CASCADE ON DELETE RESTRICT,
@@ -218,6 +273,9 @@ CREATE TABLE IF NOT EXISTS lease_contracts (
   CONSTRAINT fk_lease_contracts_created_by
     FOREIGN KEY (created_by_id) REFERENCES app_users (id)
     ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_lease_contracts_terminated_by
+    FOREIGN KEY (terminated_by_id) REFERENCES app_users (id)
+    ON UPDATE CASCADE ON DELETE SET NULL,
   CONSTRAINT chk_lease_contracts_status CHECK (status IN ('DRAFT', 'ACTIVE', 'EXPIRED', 'TERMINATED')),
   CONSTRAINT chk_lease_contracts_dates CHECK (end_date >= start_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -234,6 +292,11 @@ CREATE TABLE IF NOT EXISTS payment_transactions (
   paid_at DATETIME(6) NULL,
   payment_method VARCHAR(40) NULL,
   transaction_code VARCHAR(80) NULL,
+  provider_transaction_code VARCHAR(80) NULL,
+  provider_response_code VARCHAR(20) NULL,
+  payment_initiated_at DATETIME(6) NULL,
+  cancelled_at DATETIME(6) NULL,
+  cancellation_reason TEXT NULL,
   note TEXT NULL,
   created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
@@ -280,11 +343,51 @@ CREATE TABLE IF NOT EXISTS notifications (
   CONSTRAINT chk_notifications_severity CHECK (severity IN ('INFO', 'WARNING', 'DANGER'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS support_requests (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  tenant_profile_id BIGINT NOT NULL,
+  category VARCHAR(30) NOT NULL,
+  priority VARCHAR(20) NOT NULL DEFAULT 'MEDIUM',
+  status VARCHAR(30) NOT NULL DEFAULT 'OPEN',
+  subject VARCHAR(160) NOT NULL,
+  description TEXT NOT NULL,
+  staff_note TEXT NULL,
+  assigned_to_id BIGINT NULL,
+  resolved_at DATETIME(6) NULL,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  KEY idx_support_tenant (tenant_profile_id),
+  KEY idx_support_status_priority (status, priority),
+  KEY idx_support_assigned_to (assigned_to_id),
+  CONSTRAINT fk_support_tenant
+    FOREIGN KEY (tenant_profile_id) REFERENCES tenant_profiles (id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_support_assigned_to
+    FOREIGN KEY (assigned_to_id) REFERENCES app_users (id)
+    ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT chk_support_category CHECK (category IN ('BILLING', 'CONTRACT', 'STALL', 'PROFILE', 'TECHNICAL', 'OTHER')),
+  CONSTRAINT chk_support_priority CHECK (priority IN ('LOW', 'MEDIUM', 'HIGH', 'URGENT')),
+  CONSTRAINT chk_support_status CHECK (status IN ('OPEN', 'IN_PROGRESS', 'WAITING_TENANT', 'RESOLVED', 'CLOSED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- =========================================================
 -- 5. Demo seed data
 -- =========================================================
 
 SET @demo_password_hash = '$2a$10$PljycdIKcuFPiY1fjiMl0exIdhL335zO3Z77zLbypgx6ZXY0eKgoi';
+
+INSERT INTO system_settings (setting_key, setting_value, description)
+VALUES
+  ('organization_name', 'StallLease Center', 'Tên đơn vị vận hành hiển thị trên hệ thống'),
+  ('support_email', 'support@stalllease.local', 'Email tiếp nhận yêu cầu hỗ trợ'),
+  ('support_phone', '0901 000 000', 'Số điện thoại hỗ trợ khách thuê'),
+  ('deposit_hold_days', '7', 'Số ngày khách thuê được giữ chỗ để đặt cọc'),
+  ('contract_expiry_warning_days', '30', 'Số ngày cảnh báo trước khi hợp đồng hết hạn')
+ON DUPLICATE KEY UPDATE
+  setting_value = VALUES(setting_value),
+  description = VALUES(description),
+  updated_at = CURRENT_TIMESTAMP(6);
 
 INSERT INTO app_users (full_name, email, phone, password_hash, role, enabled, email_verified)
 VALUES

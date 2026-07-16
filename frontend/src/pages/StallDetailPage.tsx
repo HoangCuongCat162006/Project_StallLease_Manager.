@@ -115,10 +115,15 @@ export function StallDetailPage() {
           </div>
 
           {canApply ? (
-            <Link to={user ? applicationPath : loginPath} className="primary-button detail-cta">
-              <ClipboardCheck size={18} />
-              Đăng ký thuê gian này
-            </Link>
+            <div className="detail-cta-group">
+              <Link to={user ? applicationPath : loginPath} className="primary-button detail-cta">
+                <ClipboardCheck size={18} />
+                Đăng ký bằng tài khoản
+              </Link>
+              <Link to={`/lease-inquiry?stallId=${stall.id}`} className="secondary-button detail-cta">
+                Nhận tư vấn trước
+              </Link>
+            </div>
           ) : (
             <button type="button" className="primary-button detail-cta" disabled>
               <ClipboardCheck size={18} />

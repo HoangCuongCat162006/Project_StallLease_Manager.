@@ -1,375 +1,175 @@
 # StallLease Manager
 
-Demo full-stack cho he thong quan ly thue gian hang.
+Hệ thống full-stack quản lý vòng đời thuê gian hàng: công bố gian hàng, hồ sơ khách thuê, đơn thuê, đặt cọc, hợp đồng, hóa đơn, thanh toán, báo cáo và tác vụ vận hành.
 
-## Cau truc
+## Công nghệ
 
-```text
-backend/   Spring Boot 3, Java 17, JPA
-frontend/  React, Vite, TypeScript
-docs/      Blueprint va huong dan theo ngay
-```
+- Backend: Java 17, Spring Boot 3.5, Spring Security, JWT, Spring Data JPA.
+- Frontend: React 19, TypeScript, Vite, Axios, React Router, Recharts.
+- Database: MySQL cho môi trường chính; H2 in-memory cho demo và kiểm thử.
 
-## Database design
+## Phạm vi triển khai trong 9 ngày
 
-Thiet ke database MySQL nam tai:
+| Ngày | Thời gian | Nội dung chính |
+|---|---|---|
+| 1 | 07/07/2026 | Phân tích yêu cầu, kiến trúc, database, khởi tạo dự án, Area/Stall và public catalog. |
+| 2 | 08/07/2026 | Đăng ký/đăng nhập JWT, phân quyền, OTP và catalog nâng cao/gợi ý gian hàng. |
+| 3 | 09/07/2026 | Quản trị gian hàng, floor map, hồ sơ khách thuê, giấy tờ và đơn đăng ký thuê. |
+| 4 | 10/07/2026 | Đặt cọc mock, giữ chỗ, tạo và tải hợp đồng thuê. |
+| 5 | 11/07/2026 | Hóa đơn tháng, công nợ, thanh toán mock, báo cáo doanh thu và xuất CSV. |
+| 6 | 12/07/2026 | Gia hạn hợp đồng, thông báo, task vận hành, bộ lọc và xuất CSV. |
+| 7 | 13/07/2026 | Dashboard tenant, chuẩn hóa database, ERD và script import MySQL. |
+| 8 | 14/07/2026 | Quản trị/xác minh hồ sơ tenant, rà soát luồng demo, smoke test backend và lint/build frontend. |
+| 9 | 15/07/2026 | Kiểm thử hồi quy toàn hệ thống, tái kiểm thử lỗi đã sửa và xác nhận điều kiện nghiệm thu cuối. |
 
-```text
-docs/12-database-design.md
-backend/database/stalllease_manager_mysql_day16.sql
-```
+Chi tiết: [Kế hoạch và tiến độ 9 ngày](docs/02-ke-hoach-tien-do-9-ngay.md).
 
-## Day 1
-
-Day 1 da co:
-
-- Area/Stall entity
-- Seed 3 khu va 30 gian hang
-- API public catalog
-- API dashboard summary
-- Landing page
-- Stall listing va detail
-- Admin dashboard skeleton va floor map
-
-Doc chay chi tiet:
+## Cấu trúc quan trọng
 
 ```text
-docs/02-day1-run-guide.md
+backend/                  Spring Boot API, database và smoke test
+frontend/                 React application
+docs/                     SRS, tiến độ 9 ngày và thiết kế database
+tools/                    Script chạy full-stack
+README.md                 Hướng dẫn chính
+dev.cmd / dev.ps1         Chạy backend và frontend cùng lúc
 ```
 
-## Day 2
+## Chạy nhanh bằng H2 demo
 
-Day 2 da co:
-
-- AppUser/Role entity
-- BCrypt password
-- JWT login/register
-- Role-based authorization
-- Forgot password OTP
-- Demo accounts:
-  - `admin@gmail.com / 123456`
-  - `staff@gmail.com / 123456`
-  - `user@gmail.com / 123456`
-- Frontend login/register/forgot password
-- Protected route cho `/admin`
-
-Doc hoan thanh:
-
-```text
-docs/04-day2-completion.md
-```
-
-## Day 3
-
-Day 3 da co:
-
-- Public catalog nang cao
-- Loc gian hang theo khu/trang thai/loai gian/tu khoa
-- API goi y gian hang phu hop
-- Diem phu hop 0-100 kem ly do va canh bao
-- UI goi y gian hang tren `/stalls`
-- Trang chi tiet gian hang duoc bo sung thong tin van hanh
-
-Doc hoan thanh:
-
-```text
-docs/05-day3-completion.md
-```
-
-## Day 4
-
-Day 4 da co:
-
-- API admin quan ly gian hang
-- Bang quan ly gian hang trong `/admin`
-- So do mat bang co the bam chon tung gian
-- Cap nhat trang thai gian hang tu bang hoac floor map
-- KPI dashboard cap nhat theo trang thai moi
-
-Doc hoan thanh:
-
-```text
-docs/06-day4-completion.md
-```
-
-## Day 5
-
-Day 5 da co:
-
-- Ho so khach thue
-- Cap nhat thong tin ca nhan/doanh nghiep
-- Upload giay to vao backend/uploads
-- Danh sach tai lieu da upload
-- Trang `/tenant/profile`
-
-Doc hoan thanh:
-
-```text
-docs/07-day5-completion.md
-```
-
-## Day 6
-
-Day 6 da co:
-
-- Form dang ky thue gian cho khach thue
-- API tao va xem don thue cua chinh minh
-- API admin/staff xem, loc va duyet don thue
-- Trang `/tenant/applications/new`
-- Nut `Dang ky thue gian nay` trong trang chi tiet gian
-- Tab `Don thue` trong `/admin`
-- Khi staff duyet don, gian hang tu chuyen sang `RESERVED`
-
-Doc hoan thanh:
-
-```text
-docs/08-day6-completion.md
-```
-
-## Day 7
-
-Day 7 da co:
-
-- Module payment va bang giao dich dat coc
-- Staff duyet don se tao yeu cau dat coc giu cho
-- Don duyet chuyen sang `DEPOSIT_PENDING`
-- Tenant thanh toan coc demo bang endpoint mock
-- Don da coc chuyen sang `DEPOSIT_PAID`
-- Trang tenant hien timeline ho so thue, han coc, trang thai coc va ma giao dich
-- Dashboard admin hien KPI cho dat coc va chi tiet coc trong panel duyet don
-
-Doc hoan thanh:
-
-```text
-docs/09-day7-completion.md
-```
-
-## Day 8
-
-Day 8 da co:
-
-- Module hop dong thue
-- Staff/admin tao hop dong tu don da dat coc
-- Hop dong co ma `HD-yyyyMMdd-xxxxx` va trang thai `ACTIVE`
-- Gian hang chuyen sang `OCCUPIED` sau khi tao hop dong
-- Admin dashboard co tab `Hop dong` va bo loc trang thai
-- Tenant co trang `/tenant/contracts`
-- Tenant xem va tai hop dong demo ve may
-
-Doc hoan thanh:
-
-```text
-docs/10-day8-completion.md
-```
-
-## Day 9
-
-Day 9 da co:
-
-- Module hoa don tien thue theo thang
-- Admin/staff tao hoa don tu hop dong dang hieu luc
-- Admin/staff sinh hoa don thang hien tai cho toan bo hop dong active
-- Tab `Cong no` trong `/admin`
-- Loc hoa don theo trang thai va ky `yyyy-MM`
-- Tenant co trang `/tenant/payments`
-- Tenant xem va thanh toan demo hoa don tien thue
-- Dashboard co KPI cong no thue, qua han va da thu
-
-Doc hoan thanh:
-
-```text
-docs/11-day9-completion.md
-```
-
-## Day 10
-
-Day 10 da co:
-
-- Bao cao doanh thu theo thang cho admin/staff
-- API `GET /api/admin/reports/revenue`
-- KPI tong hoa don, da thu, con phai thu, ty le thu
-- Bieu do va bang chi tiet doanh thu theo ky
-- Xuat CSV cong no tien thue tu tab `Cong no`
-- Hoan thien them Day 5: tenant co nut tai lai giay to da upload
-
-Doc hoan thanh:
-
-```text
-docs/13-day10-completion.md
-```
-
-## Day 11
-
-Day 11 da co:
-
-- Canh bao hop dong sap het han trong 30 ngay
-- API `GET /api/admin/contracts?expiringWithinDays=30`
-- API gia han hop dong `PATCH /api/admin/contracts/{contractId}/renew`
-- KPI dashboard cho hop dong sap het han va da het han
-- Bo loc thoi han hop dong trong tab `Hop dong`
-- Nut `Gia han` va hop thoai nhap ngay ket thuc moi, gia thue moi, ghi chu phu luc
-- Smoke test backend kiem tra luong gia han hop dong
-
-Doc hoan thanh:
-
-```text
-docs/14-day11-completion.md
-```
-
-## Day 12
-
-Day 12 da co:
-
-- Module thong bao va bang `notifications`
-- API `GET /api/notifications`
-- API dem thong bao chua doc `GET /api/notifications/unread-count`
-- API danh dau da doc tung thong bao hoac tat ca thong bao
-- Admin/staff co popup thong bao khi bam icon chuong trong `/admin`
-- Tenant co trang `/tenant/notifications`
-- He thong tu sinh nhac han hop dong sap het han/da het han cho admin
-- He thong tu sinh nhac han hoa don sap den han/qua han cho tenant
-- Cap nhat file SQL MySQL va tai lieu database
-
-Doc hoan thanh:
-
-```text
-docs/15-day12-completion.md
-```
-
-## Day 13
-
-Day 13 da co:
-
-- Module `task` tong hop viec can lam cho admin/staff
-- API `GET /api/admin/tasks`
-- Task tu don thue cho duyet, dat coc chua thanh toan, hop dong sap het han/da het han, hoa don sap den han/qua han
-- Muc uu tien `LOW`, `MEDIUM`, `HIGH`, `URGENT`
-- Tab `Viec can lam` trong `/admin`
-- KPI `Viec gap` tren dashboard admin
-- Smoke test backend kiem tra task don thue va task hoa don sap den han
-
-Doc hoan thanh:
-
-```text
-docs/16-day13-completion.md
-```
-
-## Day 14
-
-Day 14 da co:
-
-- Loc `Viec can lam` theo loai viec
-- Loc `Viec can lam` theo muc uu tien
-- API `GET /api/admin/tasks?type=...&priority=...`
-- API xuat CSV `GET /api/admin/tasks/export.csv`
-- Nut `Xuat CSV` trong tab `Viec can lam`
-- Smoke test backend kiem tra filter task va export CSV
-
-Doc hoan thanh:
-
-```text
-docs/17-day14-completion.md
-```
-
-## Day 15
-
-Day 15 da co:
-
-- API tong quan tenant `GET /api/tenant/dashboard/summary`
-- Trang tong quan khach thue `/tenant`
-- KPI ho so, hop dong, cong no, thong bao
-- Panel `Viec can lam` rieng cho tenant
-- Snapshot hop dong hien tai va hoa don gan nhat
-- Menu `Tong quan` tren thanh dieu huong
-- Sau khi tenant dang nhap se vao `/tenant`
-- Smoke test backend kiem tra dashboard tenant
-
-Doc hoan thanh:
-
-```text
-docs/18-day15-completion.md
-```
-
-## Day 16
-
-Day 16 da co:
-
-- Ra soat lai database theo cac module da lam den Day 15
-- Tao file SQL MySQL moi `stalllease_manager_mysql_day16.sql`
-- Tao script import `import-day16.ps1`
-- Viet lai tai lieu thiet ke database co ERD, bang, quan he, trang thai nghiep vu
-- Chinh cau hinh MySQL de co the doi username/password bang bien moi truong
-
-Doc hoan thanh:
-
-```text
-docs/19-day16-completion.md
-```
-
-## Day 17
-
-Day 17 da co:
-
-- API admin/staff quan ly ho so khach thue
-- Loc ho so theo trang thai xac minh va tu khoa
-- API xem danh sach giay to cua tung khach thue
-- API tai giay to khach thue cho staff/admin kiem tra
-- API cap nhat trang thai xac minh ho so
-- Tab `Khach thue` trong `/admin`
-- Panel chi tiet ho so, giay to va nut `Xac minh`, `Bo sung`, `Tu choi`
-- Smoke test backend cho luong staff xac minh ho so khach thue
-
-Doc hoan thanh:
-
-```text
-docs/20-day17-completion.md
-```
-
-## Chay nhanh backend demo
+Từ thư mục gốc dự án:
 
 ```powershell
-cd "C:\Java\Project_StallLease_Manager\StallLease Manager\backend"
+.\dev.cmd
+```
+
+Hoặc chạy từng phần:
+
+```powershell
+cd backend
 $env:SPRING_PROFILES_ACTIVE="demo"
 .\mvnw.cmd spring-boot:run
 ```
 
-## Chay frontend
-
 ```powershell
-cd "C:\Java\Project_StallLease_Manager\StallLease Manager\frontend"
+cd frontend
+npm ci
 npm run dev
 ```
 
-## Chay full-stack mot lenh
+- Backend: `http://localhost:8080`
+- Frontend: `http://localhost:5173`
+- Health check: `http://localhost:8080/actuator/health`
 
-Tu thu muc root cua du an:
+## Chạy với MySQL
 
-```powershell
-cd "C:\Java\Project_StallLease_Manager\StallLease Manager"
-.\dev.cmd
+File database chính:
+
+```text
+backend/database/stalllease_manager_mysql.sql
 ```
 
-Lenh tren chay backend bang profile `demo` va frontend Vite cung luc. De dung ca hai, bam `Ctrl+C`.
+Import bằng PowerShell:
 
-Neu muon chay backend voi MySQL thay vi H2 demo:
+```powershell
+cd backend/database
+.\import-mysql.ps1
+```
+
+Sau đó chạy từ thư mục gốc:
 
 ```powershell
 .\dev.cmd -Profile mysql
 ```
 
-Neu can import database MySQL truoc khi chay:
+Các biến môi trường có thể cấu hình: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS`, `UPLOAD_DIR`.
+
+## Cấu hình VNPay sandbox
+
+Ứng dụng giữ nút thanh toán mock để kiểm thử nội bộ. Để bật nút chuyển sang cổng VNPay sandbox, cấu hình các biến sau trước khi chạy backend:
 
 ```powershell
-cd "C:\Java\Project_StallLease_Manager\StallLease Manager\backend\database"
-.\import-day16.ps1
+$env:VNPAY_ENABLED="true"
+$env:VNPAY_TMN_CODE="ma-website-do-vnpay-cap"
+$env:VNPAY_HASH_SECRET="chuoi-bi-mat-do-vnpay-cap"
+$env:VNPAY_RETURN_URL="http://localhost:8080/api/payments/vnpay/return"
+$env:VNPAY_FRONTEND_RETURN_URL="http://localhost:5173/payment/vnpay/return"
 ```
 
-## Chay bang nut tam giac trong IntelliJ
+Trên trang quản trị merchant VNPay, cấu hình IPN URL trỏ tới `http://localhost:8080/api/payments/vnpay/ipn` hoặc URL backend công khai tương ứng. Khi triển khai thật, backend phải có HTTPS và truy cập được từ Internet để nhận IPN. Không commit `VNPAY_HASH_SECRET` vào Git.
 
-Mo file `package.json` o root du an, khong phai file trong `frontend/`, roi bam nut tam giac canh script:
+Hợp đồng và hóa đơn của tenant được tải dưới dạng PDF A4 tại màn hình hợp đồng và thanh toán. Hai bản mẫu đã kiểm tra render nằm trong `output/pdf`.
 
-```text
-dev
+## Tài khoản demo
+
+| Vai trò | Email | Mật khẩu demo |
+|---|---|---|
+| Admin | `admin@gmail.com` | `123456` |
+| Staff | `staff@gmail.com` | `123456` |
+| Tenant | `user@gmail.com` | `123456` |
+
+Chỉ dùng các mật khẩu trên cho môi trường demo; phải đổi khi triển khai thật.
+
+## Kiểm tra dự án
+
+Backend:
+
+```powershell
+cd backend
+.\mvnw.cmd test
 ```
 
-Script `dev` se chay ca backend va frontend. Neu bam tam giac trong `StallLeaseManagerApplication.java` thi chi chay backend. Neu bam tam giac trong `frontend/package.json` canh `dev` thi chi chay frontend.
+Frontend:
+
+```powershell
+cd frontend
+npm run lint
+npm run build
+```
+
+### Nghiệm thu Task 12 - Responsive UI/UX
+
+Task 12 đã hoàn tất việc rà soát giao diện cho Visitor, Tenant, Staff và Admin:
+
+- Chuẩn hóa breakpoint cho mobile, tablet và desktop; loại bỏ tràn ngang ngoài ý muốn.
+- Chuyển điều hướng Admin/Staff trên màn hình nhỏ thành drawer có backdrop, hỗ trợ đóng bằng phím `Escape`.
+- Chuẩn hóa bảng dữ liệu cuộn trong khung, form một cột trên mobile, vùng chạm tối thiểu và cỡ chữ input phù hợp thiết bị cảm ứng.
+- Giới hạn popover, dialog, chatbot và menu theo chiều cao viewport; hỗ trợ safe area và reduced motion.
+- Đã kiểm tra trực quan tại các độ rộng 320px, 390px, 768px và 1440px.
+
+Kết quả nghiệm thu gần nhất ngày 16/07/2026:
+
+- Backend: `20` test đạt, không có failure/error/skipped.
+- Frontend: `npm run lint` đạt.
+- Frontend: `npm run build` đạt.
+- Source không còn marker `TODO`, `FIXME` hoặc `HACK`.
+
+## Tài liệu chính
+
+- [Kế hoạch và tiến độ 9 ngày](docs/02-ke-hoach-tien-do-9-ngay.md)
+- [Thiết kế database](docs/12-database-design.md)
+- [SRS StallLease Manager bản 9 ngày](docs/SRS_StallLease_Manager_9_Days.docx)
+
+## Đưa code lên GitHub để kiểm tra tiến độ
+
+Không đưa `node_modules`, `target`, `dist`, `.idea`, file log, database H2 hoặc thư mục upload lên GitHub. Sau khi kiểm tra danh sách file:
+
+```powershell
+git add .
+git status
+git commit -m "docs: consolidate StallLease project into 9-day progress"
+git push -u origin main
+```
+
+## Dữ liệu trình diễn và vận hành
+
+Khi chạy `demo` bằng `./dev.cmd`, backend tự tạo 8 tenant, 10 hợp đồng và 30 hóa đơn với nhiều trạng thái để dashboard có dữ liệu trình bày. Các tài khoản `tenant01@stalllease.demo` đến `tenant07@stalllease.demo` đều dùng mật khẩu demo `123456`.
+
+Các luồng vận hành bổ sung:
+
+- Admin/Staff chấm dứt hợp đồng đang hiệu lực; gian hàng được trả về trạng thái sẵn sàng và công nợ chưa thanh toán của hợp đồng được hủy.
+- Admin/Staff hủy từng hóa đơn chưa thanh toán và lưu đầy đủ thời điểm, lý do hủy.
+- Tenant gửi/theo dõi phiếu tại `/tenant/support`; Admin/Staff xử lý tại `/admin/support`.
+- Dữ liệu nghiệp vụ mẫu mặc định tắt ngoài profile `demo`; có thể bật có chủ đích bằng `APP_SEED_DEMO_BUSINESS_DATA=true`.
+
+Luôn xem lại `git status` trước khi commit để bảo đảm không có file bí mật hoặc file sinh tự động.

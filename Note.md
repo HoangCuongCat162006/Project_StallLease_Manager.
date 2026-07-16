@@ -72,19 +72,15 @@ Khoảng 30 gian hàng với trạng thái khác nhau.
 Có dữ liệu dashboard đủ đẹp để trình bày.
 
 Lộ trình làm:
-Ngày 1: setup project + database + layout + design system + route skeleton.
-Ngày 2: auth hoàn chỉnh: login/register/JWT/role/forgot password OTP.
-Ngày 3: area/stall + public stall listing cơ bản.
-Ngày 4: admin UI quản lý gian hàng + floor status cơ bản.
-Ngày 5: tenant profile + upload giấy tờ.
-Ngày 6: form đăng ký thuê + staff duyệt hồ sơ.
-Ngày 7: đặt cọc/giữ chỗ + trạng thái hồ sơ thuê.
-Ngày 8: hợp đồng thuê + tenant xem/tải hợp đồng.
-Ngày 9: hóa đơn + thanh toán cơ bản + lịch sử giao dịch.
-Ngày 10: VNPay sandbox/mock + xử lý callback.
-Ngày 11: dashboard + reports + chart + notification.
-Ngày 12: chatbot + polish UI + seed data + test demo flow.
-Ngày 13-14: nâng cao: PDF export, MoMo mock/sandbox, tối ưu UI, sửa lỗi, chuẩn bị demo.
+Ngày 1: phân tích yêu cầu, setup project, database, layout, route skeleton và public catalog.
+Ngày 2: auth hoàn chỉnh gồm login/register/JWT/role/forgot password OTP; bổ sung lọc và gợi ý gian hàng.
+Ngày 3: quản trị gian hàng/floor map, tenant profile, upload giấy tờ và đơn thuê.
+Ngày 4: staff duyệt đơn, đặt cọc mock/giữ chỗ, tạo và tải hợp đồng.
+Ngày 5: hóa đơn tháng, công nợ, thanh toán mock, lịch sử giao dịch và báo cáo doanh thu/CSV.
+Ngày 6: gia hạn hợp đồng, notification và task vận hành.
+Ngày 7: dashboard Admin/Tenant, chuẩn hóa ERD, MySQL và cấu hình môi trường.
+Ngày 8: xác minh tenant, polish UI, seed data, smoke test và kiểm tra luồng demo.
+Ngày 9: cập nhật SRS, kế hoạch/README, dọn file sinh tự động và chuẩn bị bộ bàn giao.
 
 Cách làm việc:
 Đầu tiên hãy đề xuất cấu trúc thư mục, database schema, entity list, API list và UI routes.

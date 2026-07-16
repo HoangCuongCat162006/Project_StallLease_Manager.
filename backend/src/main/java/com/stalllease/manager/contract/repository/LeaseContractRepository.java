@@ -4,6 +4,7 @@ import com.stalllease.manager.contract.entity.ContractStatus;
 import com.stalllease.manager.contract.entity.LeaseContract;
 import com.stalllease.manager.lease.entity.LeaseApplication;
 import com.stalllease.manager.tenant.entity.TenantProfile;
+import com.stalllease.manager.stall.entity.Stall;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -30,6 +31,10 @@ public interface LeaseContractRepository extends JpaRepository<LeaseContract, Lo
     Optional<LeaseContract> findByLeaseApplication(LeaseApplication leaseApplication);
 
     boolean existsByLeaseApplication(LeaseApplication leaseApplication);
+
+    boolean existsByStall(Stall stall);
+
+    boolean existsByContractNumber(String contractNumber);
 
     long countByStatus(ContractStatus status);
 

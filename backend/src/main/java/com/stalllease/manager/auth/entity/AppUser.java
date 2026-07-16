@@ -39,7 +39,7 @@ public class AppUser extends AuditableEntity {
     private boolean enabled = true;
 
     @Column(nullable = false)
-    private boolean emailVerified = true;
+    private boolean emailVerified = false;
 
     private LocalDateTime lastLoginAt;
 

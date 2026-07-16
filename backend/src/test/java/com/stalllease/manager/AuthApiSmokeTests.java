@@ -3,9 +3,13 @@ package com.stalllease.manager;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.stalllease.manager.auth.dto.AuthResponse;
+import com.stalllease.manager.auth.dto.EmailVerificationChallengeResponse;
+import com.stalllease.manager.auth.dto.EmailVerificationRequest;
 import com.stalllease.manager.auth.dto.ForgotPasswordRequest;
 import com.stalllease.manager.auth.dto.ForgotPasswordResponse;
 import com.stalllease.manager.auth.dto.LoginRequest;
+import com.stalllease.manager.auth.dto.RegisterRequest;
+import com.stalllease.manager.auth.dto.ResendEmailVerificationRequest;
 import com.stalllease.manager.auth.dto.ResetPasswordRequest;
 import com.stalllease.manager.auth.entity.UserRole;
 import com.stalllease.manager.stall.dto.StallResponse;
@@ -30,6 +34,87 @@ class AuthApiSmokeTests {
     private int port;
 
     private final TestRestTemplate restTemplate = new TestRestTemplate();
+
+    @Test
+    void registrationRequiresEmailVerificationBeforeLogin() {
+        String baseUrl = "http://localhost:" + port;
+        String email = "verification." + System.nanoTime() + "@example.com";
+
+        ResponseEntity<EmailVerificationChallengeResponse> registration = restTemplate.postForEntity(
+                baseUrl + "/api/auth/register",
+                new RegisterRequest("Email verification test", email, "0904000001", "123456"),
+                EmailVerificationChallengeResponse.class
+        );
+
+        assertThat(registration.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(registration.getBody()).isNotNull();
+        assertThat(registration.getBody().email()).isEqualTo(email);
+        assertThat(registration.getBody().demoOtp()).hasSize(6);
+        assertThat(registration.getBody().resendsRemaining()).isEqualTo(2);
+
+        ResponseEntity<String> blockedLogin = restTemplate.postForEntity(
+                baseUrl + "/api/auth/login",
+                new LoginRequest(email, "123456"),
+                String.class
+        );
+        assertThat(blockedLogin.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+
+        String wrongOtpValue = registration.getBody().demoOtp().equals("000000") ? "111111" : "000000";
+        ResponseEntity<String> wrongOtp = restTemplate.postForEntity(
+                baseUrl + "/api/auth/verify-email",
+                new EmailVerificationRequest(email, wrongOtpValue),
+                String.class
+        );
+        assertThat(wrongOtp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+        ResponseEntity<AuthResponse> verified = restTemplate.postForEntity(
+                baseUrl + "/api/auth/verify-email",
+                new EmailVerificationRequest(email, registration.getBody().demoOtp()),
+                AuthResponse.class
+        );
+        assertThat(verified.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(verified.getBody()).isNotNull();
+        assertThat(verified.getBody().user().emailVerified()).isTrue();
+        assertThat(verified.getBody().accessToken()).isNotBlank();
+
+        ResponseEntity<AuthResponse> login = restTemplate.postForEntity(
+                baseUrl + "/api/auth/login",
+                new LoginRequest(email, "123456"),
+                AuthResponse.class
+        );
+        assertThat(login.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void resendVerificationOtpIsRateLimitedByConfiguredMaximum() {
+        String baseUrl = "http://localhost:" + port;
+        String email = "resend." + System.nanoTime() + "@example.com";
+
+        ResponseEntity<EmailVerificationChallengeResponse> registration = restTemplate.postForEntity(
+                baseUrl + "/api/auth/register",
+                new RegisterRequest("OTP resend test", email, "0904000002", "123456"),
+                EmailVerificationChallengeResponse.class
+        );
+        assertThat(registration.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+
+        for (int expectedRemaining = 1; expectedRemaining >= 0; expectedRemaining--) {
+            ResponseEntity<EmailVerificationChallengeResponse> resend = restTemplate.postForEntity(
+                    baseUrl + "/api/auth/resend-verification",
+                    new ResendEmailVerificationRequest(email),
+                    EmailVerificationChallengeResponse.class
+            );
+            assertThat(resend.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(resend.getBody()).isNotNull();
+            assertThat(resend.getBody().resendsRemaining()).isEqualTo(expectedRemaining);
+        }
+
+        ResponseEntity<String> limited = restTemplate.postForEntity(
+                baseUrl + "/api/auth/resend-verification",
+                new ResendEmailVerificationRequest(email),
+                String.class
+        );
+        assertThat(limited.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+    }
 
     @Test
     void adminLoginCanReadProtectedDashboard() {

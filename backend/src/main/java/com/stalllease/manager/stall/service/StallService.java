@@ -1,8 +1,14 @@
 package com.stalllease.manager.stall.service;
 
+import com.stalllease.manager.area.entity.Area;
+import com.stalllease.manager.area.repository.AreaRepository;
+import com.stalllease.manager.contract.repository.LeaseContractRepository;
+import com.stalllease.manager.lease.repository.LeaseApplicationRepository;
+import com.stalllease.manager.publicsite.repository.PublicLeaseInquiryRepository;
 import com.stalllease.manager.stall.dto.StallMatchRequest;
 import com.stalllease.manager.stall.dto.StallRecommendationResponse;
 import com.stalllease.manager.stall.dto.StallResponse;
+import com.stalllease.manager.stall.dto.StallUpsertRequest;
 import com.stalllease.manager.stall.entity.Stall;
 import com.stalllease.manager.stall.entity.StallStatus;
 import com.stalllease.manager.stall.entity.StallType;
@@ -15,16 +21,32 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class StallService {
 
     private final StallRepository stallRepository;
+    private final AreaRepository areaRepository;
+    private final LeaseApplicationRepository leaseApplicationRepository;
+    private final LeaseContractRepository leaseContractRepository;
+    private final PublicLeaseInquiryRepository publicLeaseInquiryRepository;
 
-    public StallService(StallRepository stallRepository) {
+    public StallService(
+            StallRepository stallRepository,
+            AreaRepository areaRepository,
+            LeaseApplicationRepository leaseApplicationRepository,
+            LeaseContractRepository leaseContractRepository,
+            PublicLeaseInquiryRepository publicLeaseInquiryRepository
+    ) {
         this.stallRepository = stallRepository;
+        this.areaRepository = areaRepository;
+        this.leaseApplicationRepository = leaseApplicationRepository;
+        this.leaseContractRepository = leaseContractRepository;
+        this.publicLeaseInquiryRepository = publicLeaseInquiryRepository;
     }
 
     @Transactional(readOnly = true)
@@ -39,9 +61,7 @@ public class StallService {
 
     @Transactional(readOnly = true)
     public StallResponse findById(Long id) {
-        Stall stall = stallRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Stall not found: " + id));
-        return toResponse(stall);
+        return toResponse(findStall(id));
     }
 
     @Transactional(readOnly = true)
@@ -57,10 +77,69 @@ public class StallService {
 
     @Transactional
     public StallResponse updateStatus(Long id, StallStatus status) {
-        Stall stall = stallRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Stall not found: " + id));
+        Stall stall = findStall(id);
         stall.setStatus(status);
         return toResponse(stall);
+    }
+
+    @Transactional
+    public StallResponse create(StallUpsertRequest request) {
+        String code = normalizeCode(request.code());
+        if (stallRepository.existsByCodeIgnoreCase(code)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Mã gian hàng đã tồn tại");
+        }
+        Area area = findArea(request.areaId());
+        Stall stall = stallRepository.save(new Stall(
+                area,
+                code,
+                request.name().trim(),
+                request.type(),
+                request.sizeM2(),
+                request.monthlyPrice(),
+                request.depositAmount(),
+                request.status(),
+                blankToNull(request.description()),
+                blankToNull(request.imageUrl()),
+                request.gridRow(),
+                request.gridCol()
+        ));
+        return toResponse(stall);
+    }
+
+    @Transactional
+    public StallResponse update(Long id, StallUpsertRequest request) {
+        Stall stall = findStall(id);
+        String code = normalizeCode(request.code());
+        if (stallRepository.existsByCodeIgnoreCaseAndIdNot(code, id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Mã gian hàng đã tồn tại");
+        }
+        stall.setArea(findArea(request.areaId()));
+        stall.setCode(code);
+        stall.setName(request.name().trim());
+        stall.setType(request.type());
+        stall.setSizeM2(request.sizeM2());
+        stall.setMonthlyPrice(request.monthlyPrice());
+        stall.setDepositAmount(request.depositAmount());
+        stall.setStatus(request.status());
+        stall.setDescription(blankToNull(request.description()));
+        stall.setImageUrl(blankToNull(request.imageUrl()));
+        stall.setGridRow(request.gridRow());
+        stall.setGridCol(request.gridCol());
+        return toResponse(stall);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        Stall stall = findStall(id);
+        if (leaseApplicationRepository.existsByStall(stall)
+                || leaseContractRepository.existsByStall(stall)
+                || publicLeaseInquiryRepository.existsByStall(stall)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Không thể xóa gian hàng đã phát sinh yêu cầu tư vấn, đơn thuê hoặc hợp đồng"
+            );
+        }
+        stallRepository.delete(stall);
     }
 
     private List<StallResponse> findStalls(Long areaId, StallStatus status, StallType type, String search) {
@@ -68,6 +147,24 @@ public class StallService {
                 .sorted(stallOrder())
                 .map(this::toResponse)
                 .toList();
+    }
+
+    private Stall findStall(Long id) {
+        return stallRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy gian hàng"));
+    }
+
+    private Area findArea(Long id) {
+        return areaRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy khu vực"));
+    }
+
+    private String normalizeCode(String value) {
+        return value.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private Specification<Stall> buildSpec(Long areaId, StallStatus status, StallType type, String search) {

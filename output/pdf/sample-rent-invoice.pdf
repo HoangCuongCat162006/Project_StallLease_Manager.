@@ -1,0 +1,86 @@
+%PDF-1.4
+%SLM-PDF
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R ] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.00 842.00] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 3626 >>
+stream
+q 0.06 0.35 0.27 rg 0.00 770.00 595.00 72.00 re f Q
+BT 1.00 1.00 1.00 rg /F2 12.00 Tf 48.00 811.00 Td (STALLLEASE MANAGER) Tj ET
+BT 0.82 0.93 0.88 rg /F1 8.50 Tf 48.00 789.00 Td (Stall leasing and operations) Tj ET
+BT 1.00 1.00 1.00 rg /F2 18.00 Tf 343.00 807.00 Td (RENT INVOICE) Tj ET
+BT 0.82 0.93 0.88 rg /F1 9.00 Tf 343.00 786.00 Td (Reference: INV-000002) Tj ET
+BT 0.40 0.42 0.44 rg /F1 9.00 Tf 48.00 722.00 Td (BILLING PERIOD) Tj ET
+BT 0.12 0.13 0.14 rg /F2 14.00 Tf 48.00 702.00 Td (2026-07) Tj ET
+BT 0.40 0.42 0.44 rg /F1 9.00 Tf 245.00 722.00 Td (DUE DATE) Tj ET
+BT 0.12 0.13 0.14 rg /F2 12.00 Tf 245.00 702.00 Td (20/07/2026 23:59) Tj ET
+BT 0.40 0.42 0.44 rg /F1 9.00 Tf 430.00 722.00 Td (STATUS) Tj ET
+BT 0.08 0.45 0.24 rg /F2 12.00 Tf 430.00 702.00 Td (PAID) Tj ET
+BT 0.08 0.45 0.34 rg /F2 10.00 Tf 48.00 660.00 Td (BILL TO) Tj ET
+q 0.80 0.85 0.82 RG 0.80 w 48.00 652.00 m 547.00 652.00 l S Q
+q 0.98 0.98 0.96 rg 48.00 548.00 499.00 89.00 re f Q
+q 0.84 0.85 0.82 RG 0.80 w 48.00 548.00 499.00 89.00 re S Q
+BT 0.12 0.13 0.14 rg /F2 12.00 Tf 64.00 615.00 Td (Khach thue Day 7) Tj ET
+BT 0.12 0.13 0.14 rg /F1 9.00 Tf 64.00 594.00 Td (lease.day7.3317481231300@example.com) Tj ET
+BT 0.12 0.13 0.14 rg /F1 9.00 Tf 64.00 576.00 Td (Address not provided) Tj ET
+BT 0.40 0.42 0.44 rg /F1 9.00 Tf 350.00 615.00 Td (CONTRACT) Tj ET
+BT 0.12 0.13 0.14 rg /F2 10.00 Tf 350.00 596.00 Td (HD-20260715-00001) Tj ET
+BT 0.12 0.13 0.14 rg /F1 9.00 Tf 350.00 577.00 Td (C-06 - Gian luu niem 6) Tj ET
+BT 0.08 0.45 0.34 rg /F2 10.00 Tf 48.00 514.00 Td (INVOICE DETAILS) Tj ET
+q 0.80 0.85 0.82 RG 0.80 w 48.00 506.00 m 547.00 506.00 l S Q
+q 0.08 0.45 0.34 rg 48.00 470.00 499.00 28.00 re f Q
+BT 1.00 1.00 1.00 rg /F2 9.00 Tf 62.00 480.00 Td (DESCRIPTION) Tj ET
+BT 1.00 1.00 1.00 rg /F2 9.00 Tf 438.00 480.00 Td (AMOUNT) Tj ET
+q 0.84 0.85 0.84 RG 0.80 w 48.00 403.00 499.00 67.00 re S Q
+BT 0.12 0.13 0.14 rg /F2 10.00 Tf 62.00 444.00 Td (Monthly stall rent - 2026-07) Tj ET
+BT 0.12 0.13 0.14 rg /F1 9.00 Tf 62.00 424.00 Td (C-06 / Khu C Luu niem) Tj ET
+BT 0.12 0.13 0.14 rg /F2 10.00 Tf 425.00 434.00 Td (15,400,000 VND) Tj ET
+q 0.95 0.96 0.94 rg 325.00 347.00 222.00 42.00 re f Q
+BT 0.12 0.13 0.14 rg /F2 10.00 Tf 340.00 363.00 Td (TOTAL DUE) Tj ET
+BT 0.08 0.45 0.34 rg /F2 12.00 Tf 430.00 363.00 Td (15,400,000 VND) Tj ET
+BT 0.08 0.45 0.34 rg /F2 10.00 Tf 48.00 310.00 Td (PAYMENT INFORMATION) Tj ET
+q 0.80 0.85 0.82 RG 0.80 w 48.00 302.00 m 547.00 302.00 l S Q
+q 0.98 0.98 0.96 rg 48.00 191.00 499.00 94.00 re f Q
+q 0.84 0.85 0.82 RG 0.80 w 48.00 191.00 499.00 94.00 re S Q
+BT 0.40 0.42 0.44 rg /F1 9.00 Tf 64.00 263.00 Td (PAYMENT METHOD) Tj ET
+BT 0.12 0.13 0.14 rg /F2 10.00 Tf 64.00 244.00 Td (MOCK) Tj ET
+BT 0.40 0.42 0.44 rg /F1 9.00 Tf 285.00 263.00 Td (TRANSACTION REFERENCE) Tj ET
+BT 0.12 0.13 0.14 rg /F2 9.00 Tf 285.00 244.00 Td (RENT-20260715151405-2) Tj ET
+BT 0.40 0.42 0.44 rg /F1 9.00 Tf 64.00 216.00 Td (PAID AT) Tj ET
+BT 0.12 0.13 0.14 rg /F2 9.00 Tf 140.00 216.00 Td (15/07/2026 15:14) Tj ET
+BT 0.40 0.42 0.44 rg /F1 9.00 Tf 285.00 216.00 Td (NOTE) Tj ET
+BT 0.12 0.13 0.14 rg /F1 8.50 Tf 330.00 216.00 Td (Hoa don tien thue Day 9 Thanh to...) Tj ET
+BT 0.40 0.42 0.44 rg /F1 9.00 Tf 48.00 145.00 Td (This invoice is generated electronically by StallLease Manager.) Tj ET
+BT 0.40 0.42 0.44 rg /F1 9.00 Tf 48.00 128.00 Td (Please retain this document with your lease records.) Tj ET
+q 0.82 0.83 0.82 RG 0.80 w 48.00 54.00 m 547.00 54.00 l S Q
+BT 0.43 0.45 0.46 rg /F1 8.00 Tf 48.00 35.00 Td (StallLease Manager - Invoice INV-000002) Tj ET
+BT 0.43 0.45 0.46 rg /F1 8.00 Tf 455.00 35.00 Td (Generated 15/07/2026 15:14) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000018 00000 n 
+0000000067 00000 n 
+0000000125 00000 n 
+0000000267 00000 n 
+0000003944 00000 n 
+0000004014 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+4089
+%%EOF

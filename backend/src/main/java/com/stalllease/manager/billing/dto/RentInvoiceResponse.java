@@ -28,6 +28,8 @@ public record RentInvoiceResponse(
         LocalDateTime paidAt,
         PaymentMethod paymentMethod,
         String transactionCode,
+        LocalDateTime cancelledAt,
+        String cancellationReason,
         String note,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
@@ -55,6 +57,8 @@ public record RentInvoiceResponse(
                 invoice.getPaidAt(),
                 invoice.getPaymentMethod(),
                 invoice.getTransactionCode(),
+                invoice.getCancelledAt(),
+                invoice.getCancellationReason(),
                 invoice.getNote(),
                 invoice.getCreatedAt(),
                 invoice.getUpdatedAt()

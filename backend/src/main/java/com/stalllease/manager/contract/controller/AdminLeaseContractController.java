@@ -3,6 +3,7 @@ package com.stalllease.manager.contract.controller;
 import com.stalllease.manager.contract.dto.LeaseContractCreateRequest;
 import com.stalllease.manager.contract.dto.LeaseContractRenewRequest;
 import com.stalllease.manager.contract.dto.LeaseContractResponse;
+import com.stalllease.manager.contract.dto.LeaseContractTerminateRequest;
 import com.stalllease.manager.contract.entity.ContractStatus;
 import com.stalllease.manager.contract.service.LeaseContractService;
 import jakarta.validation.Valid;
@@ -51,5 +52,14 @@ public class AdminLeaseContractController {
             @Valid @RequestBody LeaseContractRenewRequest request
     ) {
         return leaseContractService.renewContract(contractId, principal.getName(), request);
+    }
+
+    @PatchMapping("/{contractId}/terminate")
+    public LeaseContractResponse terminateContract(
+            @PathVariable Long contractId,
+            Principal principal,
+            @Valid @RequestBody LeaseContractTerminateRequest request
+    ) {
+        return leaseContractService.terminateContract(contractId, principal.getName(), request);
     }
 }

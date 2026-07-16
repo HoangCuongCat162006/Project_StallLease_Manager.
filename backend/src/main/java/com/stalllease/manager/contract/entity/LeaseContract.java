@@ -69,6 +69,15 @@ public class LeaseContract extends AuditableEntity {
 
     private LocalDateTime activatedAt;
 
+    private LocalDateTime terminatedAt;
+
+    @Column(columnDefinition = "TEXT")
+    private String terminationReason;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "terminated_by_id")
+    private AppUser terminatedBy;
+
     protected LeaseContract() {
     }
 
@@ -182,5 +191,29 @@ public class LeaseContract extends AuditableEntity {
 
     public void setActivatedAt(LocalDateTime activatedAt) {
         this.activatedAt = activatedAt;
+    }
+
+    public LocalDateTime getTerminatedAt() {
+        return terminatedAt;
+    }
+
+    public void setTerminatedAt(LocalDateTime terminatedAt) {
+        this.terminatedAt = terminatedAt;
+    }
+
+    public String getTerminationReason() {
+        return terminationReason;
+    }
+
+    public void setTerminationReason(String terminationReason) {
+        this.terminationReason = terminationReason;
+    }
+
+    public AppUser getTerminatedBy() {
+        return terminatedBy;
+    }
+
+    public void setTerminatedBy(AppUser terminatedBy) {
+        this.terminatedBy = terminatedBy;
     }
 }

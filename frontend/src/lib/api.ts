@@ -3,11 +3,14 @@ import type {
   AdminTask,
   AdminTenantDocument,
   AdminTenantProfile,
+  AdminUser,
   Area,
   AppNotification,
   AuthResponse,
+  ChatbotMessageResponse,
   ContractStatus,
   DashboardSummary,
+  EmailVerificationChallengeResponse,
   ForgotPasswordResponse,
   LeaseApplication,
   LeaseApplicationCreatePayload,
@@ -16,17 +19,28 @@ import type {
   LeaseContract,
   LeaseContractCreatePayload,
   LeaseContractRenewPayload,
+  LeaseContractTerminatePayload,
   MockDepositPaymentPayload,
   MockRentPaymentPayload,
   PaymentStatus,
+  PublicInquiryStatus,
+  PublicLeaseInquiry,
   RentInvoice,
   RentInvoiceCreatePayload,
+  RentInvoiceCancelPayload,
   RevenueReport,
   Stall,
   StallMatchRequest,
   StallRecommendation,
   StallStatus,
   StallType,
+  SupportCategory,
+  SupportPriority,
+  SupportRequest,
+  SupportRequestCreatePayload,
+  SupportRequestUpdatePayload,
+  SupportStatus,
+  SystemSetting,
   TenantDocument,
   TenantDashboardSummary,
   TenantDocumentType,
@@ -35,11 +49,16 @@ import type {
   TenantVerificationStatus,
   TenantVerificationUpdatePayload,
   UserProfile,
+  UserRole,
+  VnPayCreatePayload,
+  VnPayPaymentResponse,
 } from '../types'
 import { getAccessToken } from './session'
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api',
+  // Local development goes through Vite's proxy so every browser host uses
+  // the same working API route without depending on CORS.
+  baseURL: import.meta.env.VITE_API_BASE_URL ?? '/api',
   timeout: 10000,
 })
 
@@ -58,9 +77,74 @@ export interface StallFilters {
   search?: string
 }
 
+export interface AreaUpsertPayload {
+  code: string
+  name: string
+  description?: string
+  floorLabel?: string
+  displayOrder: number
+}
+
+export interface StallUpsertPayload {
+  areaId: number
+  code: string
+  name: string
+  type: StallType
+  sizeM2: number
+  monthlyPrice: number
+  depositAmount: number
+  status: StallStatus
+  description?: string
+  imageUrl?: string
+  gridRow: number
+  gridCol: number
+}
+
+export interface PublicLeaseInquiryPayload {
+  stallId?: number
+  fullName: string
+  email: string
+  phone: string
+  businessLine: string
+  desiredStartDate?: string
+  message?: string
+}
+
+export interface AdminUserCreatePayload {
+  fullName: string
+  email: string
+  phone?: string
+  password: string
+  role: UserRole
+  enabled: boolean
+  emailVerified: boolean
+}
+
+export interface AdminUserUpdatePayload {
+  fullName: string
+  phone?: string
+  role: UserRole
+  enabled: boolean
+  emailVerified: boolean
+}
+
 export async function getAreas() {
   const response = await api.get<Area[]>('/public/areas')
   return response.data
+}
+
+export async function createArea(payload: AreaUpsertPayload) {
+  const response = await api.post<Area>('/admin/areas', payload)
+  return response.data
+}
+
+export async function updateArea(id: number, payload: AreaUpsertPayload) {
+  const response = await api.put<Area>(`/admin/areas/${id}`, payload)
+  return response.data
+}
+
+export async function deleteArea(id: number) {
+  await api.delete(`/admin/areas/${id}`)
 }
 
 export async function getStalls(filters: StallFilters = {}) {
@@ -77,6 +161,20 @@ export async function getAdminStalls(filters: StallFilters = {}) {
   return response.data
 }
 
+export async function createStall(payload: StallUpsertPayload) {
+  const response = await api.post<Stall>('/admin/stalls', payload)
+  return response.data
+}
+
+export async function updateStall(id: number, payload: StallUpsertPayload) {
+  const response = await api.put<Stall>(`/admin/stalls/${id}`, payload)
+  return response.data
+}
+
+export async function deleteStall(id: number) {
+  await api.delete(`/admin/stalls/${id}`)
+}
+
 export async function getStall(id: number) {
   const response = await api.get<Stall>(`/public/stalls/${id}`)
   return response.data
@@ -84,6 +182,54 @@ export async function getStall(id: number) {
 
 export async function getStallRecommendations(payload: StallMatchRequest) {
   const response = await api.post<StallRecommendation[]>('/public/stalls/recommendations', payload)
+  return response.data
+}
+
+export async function createPublicLeaseInquiry(payload: PublicLeaseInquiryPayload) {
+  const response = await api.post<PublicLeaseInquiry>('/public/lease-inquiries', payload)
+  return response.data
+}
+
+export async function sendChatbotMessage(message: string) {
+  const response = await api.post<ChatbotMessageResponse>('/public/chatbot/messages', { message })
+  return response.data
+}
+
+export async function getAdminPublicInquiries(status?: PublicInquiryStatus) {
+  const response = await api.get<PublicLeaseInquiry[]>('/admin/public-inquiries', { params: { status } })
+  return response.data
+}
+
+export async function updateAdminPublicInquiry(
+  id: number,
+  payload: { status: PublicInquiryStatus; staffNote?: string },
+) {
+  const response = await api.patch<PublicLeaseInquiry>(`/admin/public-inquiries/${id}`, payload)
+  return response.data
+}
+
+export async function getAdminUsers(filters: { role?: UserRole; enabled?: boolean; search?: string } = {}) {
+  const response = await api.get<AdminUser[]>('/admin/users', { params: filters })
+  return response.data
+}
+
+export async function createAdminUser(payload: AdminUserCreatePayload) {
+  const response = await api.post<AdminUser>('/admin/users', payload)
+  return response.data
+}
+
+export async function updateAdminUser(id: number, payload: AdminUserUpdatePayload) {
+  const response = await api.put<AdminUser>(`/admin/users/${id}`, payload)
+  return response.data
+}
+
+export async function getSystemSettings() {
+  const response = await api.get<SystemSetting[]>('/admin/settings')
+  return response.data
+}
+
+export async function updateSystemSetting(key: string, value: string) {
+  const response = await api.put<SystemSetting>(`/admin/settings/${encodeURIComponent(key)}`, { value })
   return response.data
 }
 
@@ -158,13 +304,32 @@ export interface ResetPasswordPayload {
   newPassword: string
 }
 
+export interface EmailVerificationPayload {
+  email: string
+  otp: string
+}
+
+export interface ResendEmailVerificationPayload {
+  email: string
+}
+
 export async function loginUser(payload: LoginPayload) {
   const response = await api.post<AuthResponse>('/auth/login', payload)
   return response.data
 }
 
 export async function registerUser(payload: RegisterPayload) {
-  const response = await api.post<AuthResponse>('/auth/register', payload)
+  const response = await api.post<EmailVerificationChallengeResponse>('/auth/register', payload)
+  return response.data
+}
+
+export async function verifyEmailUser(payload: EmailVerificationPayload) {
+  const response = await api.post<AuthResponse>('/auth/verify-email', payload)
+  return response.data
+}
+
+export async function resendEmailVerification(payload: ResendEmailVerificationPayload) {
+  const response = await api.post<EmailVerificationChallengeResponse>('/auth/resend-verification', payload)
   return response.data
 }
 
@@ -245,6 +410,11 @@ export async function payLeaseApplicationDeposit(id: number, payload: MockDeposi
   return response.data
 }
 
+export async function createVnPayDepositPayment(id: number, payload: VnPayCreatePayload = { locale: 'vn' }) {
+  const response = await api.post<VnPayPaymentResponse>(`/tenant/applications/${id}/deposit/vnpay`, payload)
+  return response.data
+}
+
 export async function getAdminLeaseContracts(filters: { status?: ContractStatus; expiringWithinDays?: number } = {}) {
   const response = await api.get<LeaseContract[]>('/admin/contracts', {
     params: filters,
@@ -259,6 +429,11 @@ export async function createLeaseContractFromApplication(applicationId: number, 
 
 export async function renewLeaseContract(id: number, payload: LeaseContractRenewPayload) {
   const response = await api.patch<LeaseContract>(`/admin/contracts/${id}/renew`, payload)
+  return response.data
+}
+
+export async function terminateLeaseContract(id: number, payload: LeaseContractTerminatePayload) {
+  const response = await api.patch<LeaseContract>(`/admin/contracts/${id}/terminate`, payload)
   return response.data
 }
 
@@ -301,6 +476,11 @@ export async function createRentInvoiceForContract(contractId: number, payload: 
   return response.data
 }
 
+export async function cancelRentInvoice(id: number, payload: RentInvoiceCancelPayload) {
+  const response = await api.patch<RentInvoice>(`/admin/rent-invoices/${id}/cancel`, payload)
+  return response.data
+}
+
 export async function generateCurrentMonthRentInvoices() {
   const response = await api.post<RentInvoice[]>('/admin/rent-invoices/generate-current-month')
   return response.data
@@ -313,6 +493,40 @@ export async function getMyRentInvoices() {
 
 export async function payRentInvoice(id: number, payload: MockRentPaymentPayload) {
   const response = await api.post<RentInvoice>(`/tenant/rent-invoices/${id}/mock-pay`, payload)
+  return response.data
+}
+
+export async function createVnPayRentPayment(id: number, payload: VnPayCreatePayload = { locale: 'vn' }) {
+  const response = await api.post<VnPayPaymentResponse>(`/tenant/rent-invoices/${id}/vnpay`, payload)
+  return response.data
+}
+
+export async function downloadMyRentInvoice(id: number) {
+  const response = await api.get<Blob>(`/tenant/rent-invoices/${id}/download`, {
+    responseType: 'blob',
+  })
+  return response.data
+}
+
+export async function getMySupportRequests() {
+  const response = await api.get<SupportRequest[]>('/tenant/support-requests')
+  return response.data
+}
+
+export async function createSupportRequest(payload: SupportRequestCreatePayload) {
+  const response = await api.post<SupportRequest>('/tenant/support-requests', payload)
+  return response.data
+}
+
+export async function getAdminSupportRequests(
+  filters: { status?: SupportStatus; category?: SupportCategory; priority?: SupportPriority } = {},
+) {
+  const response = await api.get<SupportRequest[]>('/admin/support-requests', { params: filters })
+  return response.data
+}
+
+export async function updateAdminSupportRequest(id: number, payload: SupportRequestUpdatePayload) {
+  const response = await api.patch<SupportRequest>(`/admin/support-requests/${id}`, payload)
   return response.data
 }
 
@@ -338,7 +552,16 @@ export async function markAllNotificationsRead() {
 
 export function apiErrorMessage(error: unknown, fallback: string) {
   if (axios.isAxiosError<{ message?: string; error?: string; detail?: string }>(error)) {
-    return error.response?.data?.message ?? error.response?.data?.detail ?? error.response?.data?.error ?? fallback
+    const serverMessage = error.response?.data?.message ?? error.response?.data?.detail ?? error.response?.data?.error
+    if (serverMessage) {
+      return serverMessage
+    }
+    if (error.code === 'ECONNABORTED') {
+      return 'Backend phản hồi quá chậm. Vui lòng thử lại.'
+    }
+    if (!error.response) {
+      return 'Không kết nối được backend. Hãy kiểm tra backend đang chạy ở cổng 8080.'
+    }
   }
   return fallback
 }

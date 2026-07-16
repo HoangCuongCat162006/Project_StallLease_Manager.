@@ -17,6 +17,7 @@ import com.stalllease.manager.payment.repository.PaymentTransactionRepository;
 import com.stalllease.manager.stall.entity.Stall;
 import com.stalllease.manager.stall.entity.StallStatus;
 import com.stalllease.manager.stall.repository.StallRepository;
+import com.stalllease.manager.settings.service.SystemSettingService;
 import com.stalllease.manager.tenant.entity.TenantProfile;
 import com.stalllease.manager.tenant.repository.TenantProfileRepository;
 import java.time.LocalDateTime;
@@ -49,19 +50,22 @@ public class LeaseApplicationService {
     private final UserRepository userRepository;
     private final StallRepository stallRepository;
     private final PaymentTransactionRepository paymentTransactionRepository;
+    private final SystemSettingService systemSettingService;
 
     public LeaseApplicationService(
             LeaseApplicationRepository leaseApplicationRepository,
             TenantProfileRepository tenantProfileRepository,
             UserRepository userRepository,
             StallRepository stallRepository,
-            PaymentTransactionRepository paymentTransactionRepository
+            PaymentTransactionRepository paymentTransactionRepository,
+            SystemSettingService systemSettingService
     ) {
         this.leaseApplicationRepository = leaseApplicationRepository;
         this.tenantProfileRepository = tenantProfileRepository;
         this.userRepository = userRepository;
         this.stallRepository = stallRepository;
         this.paymentTransactionRepository = paymentTransactionRepository;
+        this.systemSettingService = systemSettingService;
     }
 
     @Transactional(readOnly = true)
@@ -202,7 +206,8 @@ public class LeaseApplicationService {
 
     private void createOrRefreshDepositRequest(LeaseApplication application) {
         PaymentTransaction payment = findDepositPayment(application);
-        LocalDateTime dueAt = LocalDateTime.now().plusDays(7);
+        int holdDays = systemSettingService.getIntValue("deposit_hold_days", 7, 1, 30);
+        LocalDateTime dueAt = LocalDateTime.now().plusDays(holdDays);
         String note = "Yêu cầu đặt cọc giữ chỗ sau khi hồ sơ thuê được duyệt";
 
         if (payment == null) {

@@ -1,6 +1,7 @@
 package com.stalllease.manager.billing.controller;
 
 import com.stalllease.manager.billing.dto.RentInvoiceCreateRequest;
+import com.stalllease.manager.billing.dto.RentInvoiceCancelRequest;
 import com.stalllease.manager.billing.dto.RentInvoiceResponse;
 import com.stalllease.manager.billing.service.RentInvoiceService;
 import com.stalllease.manager.payment.entity.PaymentStatus;
@@ -11,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -52,6 +54,14 @@ public class AdminRentInvoiceController {
             @Valid @RequestBody RentInvoiceCreateRequest request
     ) {
         return rentInvoiceService.createForContract(contractId, request);
+    }
+
+    @PatchMapping("/{invoiceId}/cancel")
+    public RentInvoiceResponse cancelInvoice(
+            @PathVariable Long invoiceId,
+            @Valid @RequestBody RentInvoiceCancelRequest request
+    ) {
+        return rentInvoiceService.cancelInvoice(invoiceId, request);
     }
 
     @PostMapping("/generate-current-month")

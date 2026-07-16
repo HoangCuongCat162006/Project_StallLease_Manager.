@@ -61,7 +61,7 @@ export function TenantContractsPage() {
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
       anchor.href = url
-      anchor.download = `hop-dong-${contract.contractNumber}.html`
+      anchor.download = `hop-dong-${contract.contractNumber}.pdf`
       document.body.appendChild(anchor)
       anchor.click()
       anchor.remove()
@@ -84,7 +84,7 @@ export function TenantContractsPage() {
         <div>
           <p className="eyebrow">Hợp đồng thuê</p>
           <h1>Hợp đồng gian hàng của tôi</h1>
-          <p>Xem hợp đồng đã tạo sau khi đặt cọc, theo dõi thời hạn thuê và tải bản hợp đồng demo về máy.</p>
+          <p>Xem hợp đồng đã tạo sau khi đặt cọc, theo dõi thời hạn thuê và tải bản PDF về máy.</p>
         </div>
       </div>
 
@@ -157,6 +157,12 @@ function ContractCard({
           Người tạo: {contract.createdByName}
         </span>
       </div>
+
+      {contract.status === 'TERMINATED' && contract.terminationReason ? (
+        <p className="lifecycle-notice">
+          Hợp đồng đã chấm dứt{contract.terminatedAt ? ` ngày ${formatDate(contract.terminatedAt)}` : ''}: {contract.terminationReason}
+        </p>
+      ) : null}
 
       <button type="button" className="contract-download-button" disabled={downloading} onClick={() => onDownload(contract)}>
         {downloading ? <Loader2 size={17} /> : <Download size={17} />}

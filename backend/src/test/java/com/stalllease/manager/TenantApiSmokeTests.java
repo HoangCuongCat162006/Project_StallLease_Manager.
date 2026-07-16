@@ -141,7 +141,7 @@ class TenantApiSmokeTests {
                 new HttpEntity<>(staffHeaders),
                 String.class
         );
-        assertThat(staffTenantProfile.getStatusCode()).isIn(HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN);
+        assertThat(staffTenantProfile.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
 
         ResponseEntity<AdminTenantProfileResponse[]> adminTenants = restTemplate.exchange(
                 baseUrl + "/api/admin/tenants?status=PENDING_REVIEW&search=Mộc",

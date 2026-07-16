@@ -1,7 +1,8 @@
-import { Bell, Building2, ClipboardList, CreditCard, FileSignature, FileText, LayoutDashboard, LogIn, LogOut, Mail, MapPin, Menu, ShieldCheck, Store, X } from 'lucide-react'
-import { useState } from 'react'
+import { Bell, Building2, ClipboardList, CreditCard, FileSignature, FileText, Headphones, LayoutDashboard, LogIn, LogOut, Mail, MapPin, Menu, ShieldCheck, Store, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import { ChatbotWidget } from './ChatbotWidget'
 import { roleLabel } from '../lib/format'
 
 export function PublicLayout() {
@@ -12,6 +13,21 @@ export function PublicLayout() {
   const canOpenTenantArea = user?.role === 'USER'
   const canOpenDashboard = user?.role === 'ADMIN' || user?.role === 'STAFF'
   const isTenantArea = location.pathname.startsWith('/tenant')
+
+  useEffect(() => {
+    if (!menuOpen) {
+      return
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setMenuOpen(false)
+      }
+    }
+
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [menuOpen])
 
   function handleLogout() {
     logout()
@@ -44,17 +60,24 @@ export function PublicLayout() {
           type="button"
           className="mobile-menu-toggle"
           aria-label={menuOpen ? 'Đóng menu' : 'Mở menu'}
+          aria-controls="primary-navigation"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((current) => !current)}
         >
           {menuOpen ? <X size={21} /> : <Menu size={21} />}
         </button>
 
-        <nav className={`site-nav ${menuOpen ? 'open' : ''}`} aria-label="Điều hướng chính">
+        <nav id="primary-navigation" className={`site-nav ${menuOpen ? 'open' : ''}`} aria-label="Điều hướng chính">
           <NavLink to="/stalls" onClick={closeMenu}>
             <Store size={17} />
             Gian hàng
           </NavLink>
+          {!canOpenTenantArea ? (
+            <NavLink to="/lease-inquiry" onClick={closeMenu}>
+              <ClipboardList size={17} />
+              Đăng ký thuê
+            </NavLink>
+          ) : null}
           {canOpenTenantArea ? (
             <NavLink to="/tenant" onClick={closeMenu}>
               <LayoutDashboard size={17} />
@@ -91,6 +114,12 @@ export function PublicLayout() {
               Thông báo
             </NavLink>
           ) : null}
+          {canOpenTenantArea ? (
+            <NavLink to="/tenant/support" onClick={closeMenu}>
+              <Headphones size={17} />
+              Hỗ trợ
+            </NavLink>
+          ) : null}
           {canOpenDashboard ? (
             <NavLink to="/admin" onClick={closeMenu}>
               <LayoutDashboard size={17} />
@@ -121,6 +150,8 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
+      {!isTenantArea ? <ChatbotWidget /> : null}
+
       {!isTenantArea ? (
         <footer className="site-footer">
           <div className="site-footer-grid">
@@ -141,6 +172,7 @@ export function PublicLayout() {
             <div className="footer-column">
               <strong>Khám phá</strong>
               <Link to="/stalls">Danh sách gian hàng</Link>
+              <Link to="/lease-inquiry">Gửi yêu cầu thuê</Link>
               <Link to="/register">Đăng ký khách thuê</Link>
               <Link to="/login">Đăng nhập hệ thống</Link>
             </div>

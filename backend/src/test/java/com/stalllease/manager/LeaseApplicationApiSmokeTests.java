@@ -3,6 +3,8 @@ package com.stalllease.manager;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.stalllease.manager.auth.dto.AuthResponse;
+import com.stalllease.manager.auth.dto.EmailVerificationChallengeResponse;
+import com.stalllease.manager.auth.dto.EmailVerificationRequest;
 import com.stalllease.manager.auth.dto.LoginRequest;
 import com.stalllease.manager.auth.dto.RegisterRequest;
 import com.stalllease.manager.billing.dto.MockRentPaymentRequest;
@@ -19,17 +21,29 @@ import com.stalllease.manager.lease.dto.LeaseApplicationReviewRequest;
 import com.stalllease.manager.lease.entity.LeaseApplicationStatus;
 import com.stalllease.manager.notification.dto.NotificationResponse;
 import com.stalllease.manager.notification.entity.NotificationType;
-import com.stalllease.manager.payment.dto.MockDepositPaymentRequest;
 import com.stalllease.manager.payment.entity.PaymentStatus;
 import com.stalllease.manager.payment.entity.PaymentType;
+import com.stalllease.manager.payment.vnpay.VnPayCreateRequest;
+import com.stalllease.manager.payment.vnpay.VnPayPaymentResponse;
 import com.stalllease.manager.stall.dto.StallResponse;
 import com.stalllease.manager.task.dto.AdminTaskResponse;
 import com.stalllease.manager.task.dto.AdminTaskType;
 import com.stalllease.manager.tenant.dto.TenantDashboardSummaryResponse;
 import java.math.BigDecimal;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Arrays;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -38,6 +52,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -55,17 +70,25 @@ class LeaseApplicationApiSmokeTests {
         String baseUrl = "http://localhost:" + port;
         String tenantEmail = "lease.day7." + System.nanoTime() + "@example.com";
 
-        ResponseEntity<AuthResponse> register = restTemplate.postForEntity(
+        ResponseEntity<EmailVerificationChallengeResponse> register = restTemplate.postForEntity(
                 baseUrl + "/api/auth/register",
                 new RegisterRequest("Khách thuê Day 7", tenantEmail, "0907000007", "123456"),
-                AuthResponse.class
+                EmailVerificationChallengeResponse.class
         );
 
         assertThat(register.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(register.getBody()).isNotNull();
 
+        ResponseEntity<AuthResponse> verification = restTemplate.postForEntity(
+                baseUrl + "/api/auth/verify-email",
+                new EmailVerificationRequest(tenantEmail, register.getBody().demoOtp()),
+                AuthResponse.class
+        );
+        assertThat(verification.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(verification.getBody()).isNotNull();
+
         HttpHeaders tenantHeaders = new HttpHeaders();
-        tenantHeaders.setBearerAuth(register.getBody().accessToken());
+        tenantHeaders.setBearerAuth(verification.getBody().accessToken());
 
         ResponseEntity<StallResponse[]> stalls = restTemplate.getForEntity(
                 baseUrl + "/api/public/stalls?search=C-06",
@@ -148,22 +171,61 @@ class LeaseApplicationApiSmokeTests {
         assertThat(depositPending.getBody().depositDueAt()).isNotNull();
         assertThat(depositPending.getBody().reviewedByName()).isNotBlank();
 
-        ResponseEntity<LeaseApplicationResponse> paid = restTemplate.exchange(
-                baseUrl + "/api/tenant/applications/" + created.getBody().id() + "/deposit/mock-pay",
+        ResponseEntity<VnPayPaymentResponse> vnPayPayment = restTemplate.exchange(
+                baseUrl + "/api/tenant/applications/" + created.getBody().id() + "/deposit/vnpay",
                 HttpMethod.POST,
-                new HttpEntity<>(
-                        new MockDepositPaymentRequest("Khách thuê Day 7", "Thanh toán cọc demo"),
-                        tenantHeaders
-                ),
-                LeaseApplicationResponse.class
+                new HttpEntity<>(new VnPayCreateRequest(null, "vn"), tenantHeaders),
+                VnPayPaymentResponse.class
         );
 
-        assertThat(paid.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(paid.getBody()).isNotNull();
-        assertThat(paid.getBody().status()).isEqualTo(LeaseApplicationStatus.DEPOSIT_PAID);
-        assertThat(paid.getBody().depositPaymentStatus()).isEqualTo(PaymentStatus.PAID);
-        assertThat(paid.getBody().depositTransactionCode()).startsWith("MOCK-");
-        assertThat(paid.getBody().depositPaidAt()).isNotNull();
+        assertThat(vnPayPayment.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(vnPayPayment.getBody()).isNotNull();
+        assertThat(vnPayPayment.getBody().paymentUrl()).startsWith("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?");
+        assertThat(vnPayPayment.getBody().paymentUrl()).contains("vnp_Version=2.1.0", "vnp_SecureHash=");
+
+        Map<String, String> callback = new TreeMap<>();
+        callback.put("vnp_Amount", depositPending.getBody().depositAmount()
+                .multiply(BigDecimal.valueOf(100)).setScale(0).toPlainString());
+        callback.put("vnp_BankCode", "NCB");
+        callback.put("vnp_PayDate", "20260715150500");
+        callback.put("vnp_ResponseCode", "00");
+        callback.put("vnp_TmnCode", "TESTCODE");
+        callback.put("vnp_TransactionNo", "150720260001");
+        callback.put("vnp_TransactionStatus", "00");
+        callback.put("vnp_TxnRef", vnPayPayment.getBody().transactionReference());
+        callback.put("vnp_SecureHash", signVnPay(callback));
+
+        ResponseEntity<Map> firstIpn = restTemplate.getForEntity(
+                baseUrl + "/api/payments/vnpay/ipn?" + query(callback)
+                        + "&vnp_SecureHash=" + callback.get("vnp_SecureHash"),
+                Map.class
+        );
+        assertThat(firstIpn.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(firstIpn.getBody()).containsEntry("RspCode", "00");
+
+        ResponseEntity<Map> repeatedIpn = restTemplate.getForEntity(
+                baseUrl + "/api/payments/vnpay/ipn?" + query(callback)
+                        + "&vnp_SecureHash=" + callback.get("vnp_SecureHash"),
+                Map.class
+        );
+        assertThat(repeatedIpn.getBody()).containsEntry("RspCode", "02");
+
+        ResponseEntity<LeaseApplicationResponse[]> paidApplications = restTemplate.exchange(
+                baseUrl + "/api/tenant/applications",
+                HttpMethod.GET,
+                new HttpEntity<>(tenantHeaders),
+                LeaseApplicationResponse[].class
+        );
+        LeaseApplicationResponse paid = Arrays.stream(paidApplications.getBody())
+                .filter(application -> application.id().equals(created.getBody().id()))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(paid.status()).isEqualTo(LeaseApplicationStatus.DEPOSIT_PAID);
+        assertThat(paid.depositPaymentStatus()).isEqualTo(PaymentStatus.PAID);
+        assertThat(paid.depositTransactionCode()).startsWith("VNP-");
+        assertThat(paid.depositPaymentMethod().name()).isEqualTo("VNPAY");
+        assertThat(paid.depositPaidAt()).isNotNull();
 
         ResponseEntity<StallResponse> reservedStall = restTemplate.getForEntity(
                 baseUrl + "/api/public/stalls/" + stallId,
@@ -320,14 +382,21 @@ class LeaseApplicationApiSmokeTests {
         assertThat(Arrays.stream(myContracts.getBody()).map(LeaseContractResponse::id))
                 .contains(renewedContract.getBody().id());
 
-        ResponseEntity<String> downloadedContract = restTemplate.exchange(
+        ResponseEntity<byte[]> downloadedContract = restTemplate.exchange(
                 baseUrl + "/api/tenant/contracts/" + renewedContract.getBody().id() + "/download",
                 HttpMethod.GET,
                 new HttpEntity<>(tenantHeaders),
-                String.class
+                byte[].class
         );
         assertThat(downloadedContract.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(downloadedContract.getBody()).contains(renewedContract.getBody().contractNumber());
+        assertThat(downloadedContract.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PDF);
+        assertThat(downloadedContract.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION)).contains(".pdf");
+        assertThat(downloadedContract.getBody()).isNotNull();
+        assertThat(downloadedContract.getBody().length).isGreaterThan(1_000);
+        assertThat(new String(downloadedContract.getBody(), StandardCharsets.ISO_8859_1))
+                .startsWith("%PDF-1.4")
+                .contains(renewedContract.getBody().contractNumber());
+        writePdfPreview("sample-contract.pdf", downloadedContract.getBody());
 
         ResponseEntity<RentInvoiceResponse[]> myInvoices = restTemplate.exchange(
                 baseUrl + "/api/tenant/rent-invoices",
@@ -353,6 +422,21 @@ class LeaseApplicationApiSmokeTests {
         assertThat(paidRentInvoice.getBody()).isNotNull();
         assertThat(paidRentInvoice.getBody().status()).isEqualTo(PaymentStatus.PAID);
         assertThat(paidRentInvoice.getBody().transactionCode()).startsWith("RENT-");
+
+        ResponseEntity<byte[]> downloadedInvoice = restTemplate.exchange(
+                baseUrl + "/api/tenant/rent-invoices/" + invoice.getBody().id() + "/download",
+                HttpMethod.GET,
+                new HttpEntity<>(tenantHeaders),
+                byte[].class
+        );
+        assertThat(downloadedInvoice.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(downloadedInvoice.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PDF);
+        assertThat(downloadedInvoice.getBody()).isNotNull();
+        assertThat(downloadedInvoice.getBody().length).isGreaterThan(1_000);
+        assertThat(new String(downloadedInvoice.getBody(), StandardCharsets.ISO_8859_1))
+                .startsWith("%PDF-1.4")
+                .contains("RENT INVOICE");
+        writePdfPreview("sample-rent-invoice.pdf", downloadedInvoice.getBody());
 
         ResponseEntity<RevenueReportResponse> revenueReport = restTemplate.exchange(
                 baseUrl + "/api/admin/reports/revenue?from=" + billingPeriod + "&to=" + billingPeriod,
@@ -383,5 +467,44 @@ class LeaseApplicationApiSmokeTests {
         assertThat(occupiedStall.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(occupiedStall.getBody()).isNotNull();
         assertThat(occupiedStall.getBody().status()).isEqualTo("OCCUPIED");
+    }
+
+    private String signVnPay(Map<String, String> parameters) {
+        try {
+            Mac hmac = Mac.getInstance("HmacSHA512");
+            hmac.init(new SecretKeySpec("test-vnpay-secret".getBytes(StandardCharsets.UTF_8), "HmacSHA512"));
+            byte[] digest = hmac.doFinal(query(parameters).getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(digest.length * 2);
+            for (byte value : digest) {
+                hex.append(String.format("%02x", value & 0xff));
+            }
+            return hex.toString();
+        } catch (NoSuchAlgorithmException | InvalidKeyException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    private String query(Map<String, String> parameters) {
+        return parameters.entrySet().stream()
+                .filter(entry -> !"vnp_SecureHash".equals(entry.getKey()))
+                .filter(entry -> entry.getValue() != null && !entry.getValue().isBlank())
+                .sorted(Map.Entry.comparingByKey())
+                .map(entry -> URLEncoder.encode(entry.getKey(), StandardCharsets.UTF_8)
+                        + "=" + URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8))
+                .collect(Collectors.joining("&"));
+    }
+
+    private void writePdfPreview(String fileName, byte[] content) {
+        String previewDirectory = System.getProperty("pdf.preview.dir");
+        if (previewDirectory == null || previewDirectory.isBlank()) {
+            return;
+        }
+        try {
+            Path directory = Path.of(previewDirectory);
+            Files.createDirectories(directory);
+            Files.write(directory.resolve(fileName), content);
+        } catch (Exception exception) {
+            throw new IllegalStateException("Cannot write PDF preview", exception);
+        }
     }
 }

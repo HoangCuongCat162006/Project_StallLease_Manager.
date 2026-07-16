@@ -3,8 +3,10 @@ package com.stalllease.manager.billing.service;
 import com.stalllease.manager.billing.dto.MockRentPaymentRequest;
 import com.stalllease.manager.billing.dto.MonthlyRevenueSummary;
 import com.stalllease.manager.billing.dto.RentInvoiceCreateRequest;
+import com.stalllease.manager.billing.dto.RentInvoiceCancelRequest;
 import com.stalllease.manager.billing.dto.RentInvoiceResponse;
 import com.stalllease.manager.billing.dto.RevenueReportResponse;
+import com.stalllease.manager.common.pdf.BusinessPdfService;
 import com.stalllease.manager.contract.entity.ContractStatus;
 import com.stalllease.manager.contract.entity.LeaseContract;
 import com.stalllease.manager.contract.repository.LeaseContractRepository;
@@ -37,15 +39,18 @@ public class RentInvoiceService {
     private final LeaseContractRepository leaseContractRepository;
     private final PaymentTransactionRepository paymentTransactionRepository;
     private final TenantProfileRepository tenantProfileRepository;
+    private final BusinessPdfService businessPdfService;
 
     public RentInvoiceService(
             LeaseContractRepository leaseContractRepository,
             PaymentTransactionRepository paymentTransactionRepository,
-            TenantProfileRepository tenantProfileRepository
+            TenantProfileRepository tenantProfileRepository,
+            BusinessPdfService businessPdfService
     ) {
         this.leaseContractRepository = leaseContractRepository;
         this.paymentTransactionRepository = paymentTransactionRepository;
         this.tenantProfileRepository = tenantProfileRepository;
+        this.businessPdfService = businessPdfService;
     }
 
     @Transactional
@@ -98,7 +103,7 @@ public class RentInvoiceService {
         List<RentInvoiceResponse> invoices = findAdminInvoices(status, billingPeriod);
         StringBuilder csv = new StringBuilder();
         csv.append('\uFEFF');
-        csv.append("Ma hoa don,Ky hoa don,Trang thai,Khach thue,Email,Gian hang,Khu,Hop dong,So tien,Han thanh toan,Ngay thanh toan,Phuong thuc,Ma giao dich,Ghi chu\n");
+        csv.append("Ma hoa don,Ky hoa don,Trang thai,Khach thue,Email,Gian hang,Khu,Hop dong,So tien,Han thanh toan,Ngay thanh toan,Phuong thuc,Ma giao dich,Ngay huy,Ly do huy,Ghi chu\n");
         invoices.forEach(invoice -> csv.append(csv(invoice.id()))
                 .append(',')
                 .append(csv(invoice.billingPeriod()))
@@ -125,6 +130,10 @@ public class RentInvoiceService {
                 .append(',')
                 .append(csv(invoice.transactionCode()))
                 .append(',')
+                .append(csv(invoice.cancelledAt()))
+                .append(',')
+                .append(csv(invoice.cancellationReason()))
+                .append(',')
                 .append(csv(invoice.note()))
                 .append('\n'));
         return csv.toString();
@@ -139,6 +148,18 @@ public class RentInvoiceService {
                 .stream()
                 .map(RentInvoiceResponse::from)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public InvoiceFile getMyInvoiceFile(String email, Long invoiceId) {
+        TenantProfile profile = getTenantProfile(email);
+        PaymentTransaction invoice = paymentTransactionRepository.findByIdAndLeaseContractTenantProfile(invoiceId, profile)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn"));
+        if (invoice.getType() != PaymentType.MONTHLY_RENT) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giao dịch không phải hóa đơn tiền thuê");
+        }
+        String fileName = "hoa-don-" + invoice.getBillingPeriod() + "-" + invoice.getId() + ".pdf";
+        return new InvoiceFile(fileName, businessPdfService.invoice(invoice));
     }
 
     @Transactional
@@ -162,6 +183,26 @@ public class RentInvoiceService {
         LocalDate dueDate = request == null ? null : request.dueDate();
         String note = request == null ? null : request.note();
         PaymentTransaction invoice = createInvoice(contract, period, dueDate, note);
+        return RentInvoiceResponse.from(invoice);
+    }
+
+    @Transactional
+    public RentInvoiceResponse cancelInvoice(Long invoiceId, RentInvoiceCancelRequest request) {
+        PaymentTransaction invoice = paymentTransactionRepository.findById(invoiceId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy hóa đơn"));
+        if (invoice.getType() != PaymentType.MONTHLY_RENT) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giao dịch không phải hóa đơn tiền thuê");
+        }
+        if (invoice.getStatus() == PaymentStatus.PAID) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể hủy hóa đơn đã thanh toán");
+        }
+        if (invoice.getStatus() == PaymentStatus.CANCELLED) {
+            return RentInvoiceResponse.from(invoice);
+        }
+
+        invoice.setStatus(PaymentStatus.CANCELLED);
+        invoice.setCancelledAt(LocalDateTime.now());
+        invoice.setCancellationReason(request.reason().trim());
         return RentInvoiceResponse.from(invoice);
     }
 
@@ -352,5 +393,8 @@ public class RentInvoiceService {
         String text = value == null ? "" : value.toString();
         String escaped = text.replace("\"", "\"\"").replace("\r", " ").replace("\n", " ");
         return "\"" + escaped + "\"";
+    }
+
+    public record InvoiceFile(String fileName, byte[] content) {
     }
 }

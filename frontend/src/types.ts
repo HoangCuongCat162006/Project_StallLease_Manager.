@@ -67,6 +67,29 @@ export interface StallRecommendation {
   stall: Stall
 }
 
+export type PublicInquiryStatus = 'NEW' | 'CONTACTED' | 'CONVERTED' | 'CLOSED'
+
+export interface PublicLeaseInquiry {
+  id: number
+  stallId?: number | null
+  stallCode?: string | null
+  stallName?: string | null
+  fullName: string
+  email: string
+  phone: string
+  businessLine: string
+  desiredStartDate?: string | null
+  message?: string | null
+  status: PublicInquiryStatus
+  staffNote?: string | null
+  createdAt: string
+}
+
+export interface ChatbotMessageResponse {
+  answer: string
+  suggestions: string[]
+}
+
 export type UserRole = 'ADMIN' | 'STAFF' | 'USER'
 
 export interface UserProfile {
@@ -79,11 +102,31 @@ export interface UserProfile {
   emailVerified: boolean
 }
 
+export interface AdminUser extends UserProfile {
+  lastLoginAt?: string | null
+  createdAt: string
+}
+
+export interface SystemSetting {
+  key: string
+  value: string
+  description: string
+}
+
 export interface AuthResponse {
   accessToken: string
   tokenType: 'Bearer'
   expiresAt: string
   user: UserProfile
+}
+
+export interface EmailVerificationChallengeResponse {
+  message: string
+  email: string
+  demoOtp?: string
+  expiresAt: string
+  resendAvailableAt: string
+  resendsRemaining: number
 }
 
 export interface ForgotPasswordResponse {
@@ -248,6 +291,19 @@ export interface MockRentPaymentPayload {
   note?: string
 }
 
+export interface VnPayCreatePayload {
+  bankCode?: string
+  locale?: 'vn' | 'en'
+}
+
+export interface VnPayPaymentResponse {
+  paymentUrl: string
+  transactionReference: string
+  expiresAt: string
+  sandbox: boolean
+  message: string
+}
+
 export type ContractStatus = 'DRAFT' | 'ACTIVE' | 'EXPIRED' | 'TERMINATED'
 
 export interface LeaseContract {
@@ -269,6 +325,9 @@ export interface LeaseContract {
   terms?: string | null
   createdByName: string
   activatedAt?: string | null
+  terminatedAt?: string | null
+  terminationReason?: string | null
+  terminatedByName?: string | null
   daysUntilEnd: number
   expiringSoon: boolean
   createdAt: string
@@ -283,6 +342,10 @@ export interface LeaseContractRenewPayload {
   newEndDate: string
   monthlyRent?: number
   terms?: string
+}
+
+export interface LeaseContractTerminatePayload {
+  reason: string
 }
 
 export interface RentInvoice {
@@ -305,6 +368,8 @@ export interface RentInvoice {
   paidAt?: string | null
   paymentMethod?: PaymentMethod | null
   transactionCode?: string | null
+  cancelledAt?: string | null
+  cancellationReason?: string | null
   note?: string | null
   createdAt: string
   updatedAt: string
@@ -314,6 +379,46 @@ export interface RentInvoiceCreatePayload {
   billingPeriod?: string
   dueDate?: string
   note?: string
+}
+
+export interface RentInvoiceCancelPayload {
+  reason: string
+}
+
+export type SupportCategory = 'BILLING' | 'CONTRACT' | 'STALL' | 'PROFILE' | 'TECHNICAL' | 'OTHER'
+
+export type SupportPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'
+
+export type SupportStatus = 'OPEN' | 'IN_PROGRESS' | 'WAITING_TENANT' | 'RESOLVED' | 'CLOSED'
+
+export interface SupportRequest {
+  id: number
+  tenantProfileId: number
+  tenantDisplayName: string
+  tenantEmail: string
+  category: SupportCategory
+  priority: SupportPriority
+  status: SupportStatus
+  subject: string
+  description: string
+  staffNote?: string | null
+  assignedToName?: string | null
+  resolvedAt?: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SupportRequestCreatePayload {
+  category: SupportCategory
+  priority: SupportPriority
+  subject: string
+  description: string
+}
+
+export interface SupportRequestUpdatePayload {
+  status: SupportStatus
+  priority: SupportPriority
+  staffNote?: string
 }
 
 export interface MonthlyRevenueSummary {

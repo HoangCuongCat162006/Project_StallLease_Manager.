@@ -26,6 +26,239 @@
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+/* Task 11: contract lifecycle and tenant support */
+.support-page {
+  width: min(1180px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 40px 0 72px;
+}
+
+.support-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 0.8fr) minmax(0, 1.2fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.support-form,
+.support-admin-card {
+  display: grid;
+  gap: 18px;
+}
+
+.support-form {
+  position: sticky;
+  top: 94px;
+}
+
+.support-section-heading,
+.support-ticket-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.support-section-heading {
+  justify-content: flex-start;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.support-section-heading > span {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 13px;
+  color: #4338ca;
+  background: #eef2ff;
+}
+
+.support-section-heading h2,
+.support-ticket-heading h2,
+.support-ticket-heading h3 {
+  margin: 3px 0 0;
+}
+
+.support-form label,
+.support-admin-card label {
+  display: grid;
+  gap: 7px;
+  color: #334155;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.support-form input,
+.support-form select,
+.support-form textarea,
+.support-admin-card select,
+.support-admin-card textarea {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 11px;
+  padding: 11px 12px;
+  color: #0f172a;
+  background: #fff;
+  font: inherit;
+  resize: vertical;
+}
+
+.support-form input:focus,
+.support-form select:focus,
+.support-form textarea:focus,
+.support-admin-card select:focus,
+.support-admin-card textarea:focus {
+  outline: 3px solid rgba(79, 70, 229, 0.12);
+  border-color: #6366f1;
+}
+
+.support-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.support-trust,
+.support-assignee {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: #64748b;
+}
+
+.support-ticket-list,
+.support-admin-grid {
+  display: grid;
+  gap: 15px;
+}
+
+.support-admin-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.support-ticket-card {
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+
+.support-ticket-card > p,
+.support-description {
+  margin: 13px 0;
+  color: #475569;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.support-ticket-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 15px;
+  color: #64748b;
+  font-size: 0.82rem;
+}
+
+.support-staff-note {
+  margin-top: 15px;
+  padding: 13px 15px;
+  border-left: 3px solid #4f46e5;
+  border-radius: 8px;
+  background: #f5f7ff;
+  color: #334155;
+}
+
+.support-staff-note p {
+  margin: 5px 0 0;
+  white-space: pre-wrap;
+}
+
+.support-status,
+.support-priority {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #475569;
+  background: #f1f5f9;
+}
+
+.status-open,
+.priority-high { color: #b45309; background: #fffbeb; }
+.status-in_progress { color: #0369a1; background: #f0f9ff; }
+.status-waiting_tenant { color: #7c3aed; background: #f5f3ff; }
+.status-resolved { color: #047857; background: #ecfdf5; }
+.status-closed { color: #475569; background: #f1f5f9; }
+.priority-urgent { color: #b91c1c; background: #fef2f2; }
+.priority-low { color: #047857; background: #ecfdf5; }
+
+.invoice-cancel-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  padding: 8px 11px;
+  color: #b91c1c;
+  background: #fff;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.invoice-cancel-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.lifecycle-reason {
+  max-width: 240px;
+  color: #64748b;
+  line-height: 1.4;
+  text-align: right;
+}
+
+.lifecycle-notice {
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid #fed7aa;
+  border-radius: 10px;
+  color: #9a3412;
+  background: #fff7ed;
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .support-layout,
+  .support-admin-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .support-form {
+    position: static;
+  }
+}
+
+@media (max-width: 560px) {
+  .support-page {
+    width: min(100% - 20px, 1180px);
+    padding-top: 24px;
+  }
+
+  .support-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .support-ticket-heading {
+    flex-direction: column;
+  }
+}
+
 html {
   color-scheme: light;
   scrollbar-color: #9aaba3 var(--sl-canvas);

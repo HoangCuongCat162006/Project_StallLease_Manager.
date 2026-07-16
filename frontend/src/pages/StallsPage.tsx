@@ -14,7 +14,7 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { FilterSelect } from '../components/FilterSelect'
 import { StallCard } from '../components/StallCard'
-import { getAreas, getStallRecommendations, getStalls } from '../lib/api'
+import { apiErrorMessage, getAreas, getStallRecommendations, getStalls } from '../lib/api'
 import { formatVnd, statusLabel, typeLabel } from '../lib/format'
 import type { Area, Stall, StallRecommendation, StallStatus, StallType } from '../types'
 
@@ -140,21 +140,36 @@ export function StallsPage() {
 
   const loadRecommendations = useCallback(async (event?: FormEvent<HTMLFormElement>) => {
     event?.preventDefault()
-    setMatchLoading(true)
     setMatchError('')
+
+    const monthlyBudget = Number(budget)
+    const minimumSize = minSize ? Number(minSize) : undefined
+    if (!Number.isFinite(monthlyBudget) || monthlyBudget < 1_000_000) {
+      setRecommendations([])
+      setMatchError('Ngân sách thuê tháng phải từ 1.000.000 VND trở lên.')
+      return
+    }
+    if (minimumSize !== undefined && (!Number.isFinite(minimumSize) || minimumSize < 1)) {
+      setRecommendations([])
+      setMatchError('Diện tích tối thiểu phải từ 1 m² trở lên.')
+      return
+    }
+
+    setMatchLoading(true)
 
     try {
       const data = await getStallRecommendations({
-        businessLine,
-        maxMonthlyBudget: Number(budget),
-        minSizeM2: minSize ? Number(minSize) : undefined,
+        businessLine: businessLine.trim(),
+        maxMonthlyBudget: monthlyBudget,
+        minSizeM2: minimumSize,
         preferredAreaCode: preferredAreaCode === 'ALL' ? undefined : preferredAreaCode,
         highTrafficPriority,
         includeReserved,
       })
       setRecommendations(data)
-    } catch {
-      setMatchError('Không tạo được gợi ý. Vui lòng kiểm tra ngân sách và backend.')
+    } catch (recommendationError) {
+      setRecommendations([])
+      setMatchError(apiErrorMessage(recommendationError, 'Không tạo được gợi ý. Vui lòng thử lại.'))
     } finally {
       setMatchLoading(false)
     }

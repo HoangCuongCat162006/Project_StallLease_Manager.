@@ -1,11 +1,14 @@
 package com.stalllease.manager.auth.controller;
 
 import com.stalllease.manager.auth.dto.AuthResponse;
+import com.stalllease.manager.auth.dto.EmailVerificationChallengeResponse;
+import com.stalllease.manager.auth.dto.EmailVerificationRequest;
 import com.stalllease.manager.auth.dto.ForgotPasswordRequest;
 import com.stalllease.manager.auth.dto.ForgotPasswordResponse;
 import com.stalllease.manager.auth.dto.LoginRequest;
 import com.stalllease.manager.auth.dto.MessageResponse;
 import com.stalllease.manager.auth.dto.RegisterRequest;
+import com.stalllease.manager.auth.dto.ResendEmailVerificationRequest;
 import com.stalllease.manager.auth.dto.ResetPasswordRequest;
 import com.stalllease.manager.auth.dto.UserProfileResponse;
 import com.stalllease.manager.auth.service.AuthService;
@@ -36,8 +39,20 @@ public class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
+    public EmailVerificationChallengeResponse register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);
+    }
+
+    @PostMapping("/verify-email")
+    public AuthResponse verifyEmail(@Valid @RequestBody EmailVerificationRequest request) {
+        return authService.verifyEmail(request);
+    }
+
+    @PostMapping("/resend-verification")
+    public EmailVerificationChallengeResponse resendEmailVerification(
+            @Valid @RequestBody ResendEmailVerificationRequest request
+    ) {
+        return authService.resendEmailVerification(request);
     }
 
     @GetMapping("/me")

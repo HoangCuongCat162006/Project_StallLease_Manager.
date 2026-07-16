@@ -37,11 +37,18 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     setSubmitting(true)
 
     try {
-      const response = isLogin
-        ? await login({ email, password })
-        : await register({ fullName, email, phone, password })
-      const fallbackPath = response.user.role === 'ADMIN' || response.user.role === 'STAFF' ? '/admin' : '/tenant'
-      navigate(redirectPath || fallbackPath, { replace: true })
+      if (isLogin) {
+        const response = await login({ email, password })
+        const fallbackPath = response.user.role === 'ADMIN' || response.user.role === 'STAFF' ? '/admin' : '/tenant'
+        navigate(redirectPath || fallbackPath, { replace: true })
+        return
+      }
+
+      const challenge = await register({ fullName, email, phone, password })
+      navigate(`/verify-email?email=${encodeURIComponent(challenge.email)}`, {
+        replace: true,
+        state: { challenge },
+      })
     } catch (submitError) {
       setError(apiErrorMessage(submitError, 'Không thể xử lý yêu cầu. Vui lòng kiểm tra lại thông tin.'))
     } finally {
@@ -156,6 +163,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           <div className="auth-links">
             {isLogin ? (
               <>
+                <Link to="/verify-email">Xác thực email</Link>
                 <Link to="/forgot-password">Quên mật khẩu?</Link>
                 <Link to="/register">Tạo tài khoản mới</Link>
               </>

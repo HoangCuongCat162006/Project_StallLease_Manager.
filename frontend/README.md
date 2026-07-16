@@ -18,10 +18,10 @@ http://localhost:5173
 
 ## Ket noi backend
 
-Mac dinh frontend goi:
+Khi chay `npm run dev`, frontend mac dinh goi qua Vite proxy:
 
 ```text
-http://localhost:8080/api
+/api -> http://localhost:8080/api
 ```
 
 Neu can doi API base URL, tao file `.env.local`:
@@ -29,6 +29,8 @@ Neu can doi API base URL, tao file `.env.local`:
 ```properties
 VITE_API_BASE_URL=http://localhost:8080/api
 ```
+
+Chi can dat `VITE_API_BASE_URL` khi frontend production va backend chay tren hai domain khac nhau.
 
 ## Routes Day 1
 

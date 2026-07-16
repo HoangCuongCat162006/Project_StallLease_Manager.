@@ -33,7 +33,7 @@ public class TenantLeaseContractController {
     public ResponseEntity<byte[]> download(Principal principal, @PathVariable Long id) {
         ContractFile file = leaseContractService.getMyContractFile(principal.getName(), id);
         return ResponseEntity.ok()
-                .contentType(MediaType.TEXT_HTML)
+                .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename(file.fileName())
                         .build()

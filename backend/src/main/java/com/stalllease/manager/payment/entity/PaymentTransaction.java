@@ -58,6 +58,19 @@ public class PaymentTransaction extends AuditableEntity {
     @Column(length = 80)
     private String transactionCode;
 
+    @Column(length = 80)
+    private String providerTransactionCode;
+
+    @Column(length = 20)
+    private String providerResponseCode;
+
+    private LocalDateTime paymentInitiatedAt;
+
+    private LocalDateTime cancelledAt;
+
+    @Column(columnDefinition = "TEXT")
+    private String cancellationReason;
+
     @Column(columnDefinition = "TEXT")
     private String note;
 
@@ -174,6 +187,46 @@ public class PaymentTransaction extends AuditableEntity {
 
     public void setTransactionCode(String transactionCode) {
         this.transactionCode = transactionCode;
+    }
+
+    public String getProviderTransactionCode() {
+        return providerTransactionCode;
+    }
+
+    public void setProviderTransactionCode(String providerTransactionCode) {
+        this.providerTransactionCode = providerTransactionCode;
+    }
+
+    public String getProviderResponseCode() {
+        return providerResponseCode;
+    }
+
+    public void setProviderResponseCode(String providerResponseCode) {
+        this.providerResponseCode = providerResponseCode;
+    }
+
+    public LocalDateTime getPaymentInitiatedAt() {
+        return paymentInitiatedAt;
+    }
+
+    public void setPaymentInitiatedAt(LocalDateTime paymentInitiatedAt) {
+        this.paymentInitiatedAt = paymentInitiatedAt;
+    }
+
+    public LocalDateTime getCancelledAt() {
+        return cancelledAt;
+    }
+
+    public void setCancelledAt(LocalDateTime cancelledAt) {
+        this.cancelledAt = cancelledAt;
+    }
+
+    public String getCancellationReason() {
+        return cancellationReason;
+    }
+
+    public void setCancellationReason(String cancellationReason) {
+        this.cancellationReason = cancellationReason;
     }
 
     public String getNote() {

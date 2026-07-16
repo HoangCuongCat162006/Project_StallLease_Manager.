@@ -360,7 +360,7 @@ Base URL backend: `http://localhost:8080/api`
 | GET | /public/areas | Danh sach khu |
 | GET | /public/stalls | Danh sach gian, filter theo area/status/type |
 | GET | /public/stalls/{id} | Chi tiet gian |
-| POST | /public/lease-applications | Visitor/User gui don thue MVP |
+| POST | /public/lease-inquiries | Visitor gui yeu cau tu van thue |
 | POST | /public/chatbot/messages | Chatbot FAQ rule-based |
 
 ### Auth APIs
@@ -371,6 +371,8 @@ Base URL backend: `http://localhost:8080/api`
 | POST | /auth/login | Dang nhap, tra JWT |
 | POST | /auth/forgot-password | Gui OTP email |
 | POST | /auth/reset-password | Reset bang OTP |
+| POST | /auth/verify-email | Xac thuc email dang ky bang OTP |
+| POST | /auth/resend-verification | Gui lai OTP xac thuc email co gioi han |
 | GET | /auth/me | Lay thong tin user dang nhap |
 
 ### Admin/Staff APIs
@@ -380,7 +382,12 @@ Base URL backend: `http://localhost:8080/api`
 | GET | /admin/dashboard/summary | KPI tong quan |
 | GET | /admin/dashboard/revenue | Chart doanh thu |
 | GET | /admin/users | Quan ly user |
-| PATCH | /admin/users/{id}/status | Khoa/mo user |
+| POST | /admin/users | Admin tao tai khoan |
+| PUT | /admin/users/{id} | Cap nhat role, khoa/mo va xac thuc email |
+| GET | /admin/settings | Lay cau hinh he thong |
+| PUT | /admin/settings/{key} | Cap nhat cau hinh he thong |
+| GET | /admin/public-inquiries | Danh sach yeu cau tu van public |
+| PATCH | /admin/public-inquiries/{id} | Cap nhat trang thai/ghi chu tu van |
 | GET | /admin/areas | Danh sach khu |
 | POST | /admin/areas | Tao khu |
 | PUT | /admin/areas/{id} | Cap nhat khu |
@@ -388,6 +395,7 @@ Base URL backend: `http://localhost:8080/api`
 | GET | /admin/stalls | Danh sach gian |
 | POST | /admin/stalls | Tao gian |
 | PUT | /admin/stalls/{id} | Cap nhat gian |
+| DELETE | /admin/stalls/{id} | Xoa gian chua phat sinh nghiep vu |
 | PATCH | /admin/stalls/{id}/status | Doi trang thai gian |
 | GET | /admin/tenants | Danh sach tenant |
 | GET | /admin/lease-applications | Danh sach don thue |
@@ -432,11 +440,12 @@ Frontend URL: `http://localhost:5173`
 | / | Landing page |
 | /stalls | Danh sach gian trong |
 | /stalls/:id | Chi tiet gian |
-| /apply | Form dang ky thue |
+| /lease-inquiry | Form yeu cau tu van thue |
 | /login | Dang nhap |
 | /register | Dang ky |
 | /forgot-password | Quen mat khau |
 | /reset-password | Reset mat khau |
+| /verify-email | Xac thuc email dang ky |
 
 ### Tenant routes
 
@@ -454,6 +463,12 @@ Frontend URL: `http://localhost:5173`
 ### Staff/Admin routes
 
 Dung chung layout dashboard. Admin co them user/system settings.
+
+| Route | Man hinh |
+| --- | --- |
+| /admin/inquiries | Xu ly yeu cau tu van public |
+| /admin/catalog | CRUD khu vuc va gian hang |
+| /admin/system | Quan ly user va cau hinh (Admin only) |
 
 | Route | Man hinh |
 | --- | --- |

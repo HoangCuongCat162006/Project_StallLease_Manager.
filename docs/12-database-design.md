@@ -11,7 +11,7 @@ Khách thuê -> Hồ sơ thuê -> Đơn thuê -> Đặt cọc -> Hợp đồng -
 Thiết kế hiện tại phục vụ tốt cho demo đồ án, chạy MySQL thật và giải thích với giảng viên. File SQL hoàn chỉnh nằm ở:
 
 ```text
-backend/database/stalllease_manager_mysql_day16.sql
+backend/database/stalllease_manager_mysql.sql
 ```
 
 ## ERD tổng quan
@@ -20,6 +20,7 @@ backend/database/stalllease_manager_mysql_day16.sql
 erDiagram
   APP_USERS ||--o| TENANT_PROFILES : owns
   APP_USERS ||--o{ PASSWORD_RESET_OTPS : receives
+  APP_USERS ||--o{ EMAIL_VERIFICATION_OTPS : verifies
   APP_USERS ||--o{ LEASE_APPLICATIONS : reviews
   APP_USERS ||--o{ LEASE_CONTRACTS : creates
   APP_USERS ||--o{ NOTIFICATIONS : receives
@@ -31,6 +32,7 @@ erDiagram
   AREAS ||--o{ STALLS : contains
   STALLS ||--o{ LEASE_APPLICATIONS : requested_for
   STALLS ||--o{ LEASE_CONTRACTS : leased_as
+  STALLS ||--o{ PUBLIC_LEASE_INQUIRIES : interested_in
 
   LEASE_APPLICATIONS ||--o| LEASE_CONTRACTS : becomes
   LEASE_APPLICATIONS ||--o{ PAYMENT_TRANSACTIONS : has
@@ -43,23 +45,28 @@ erDiagram
 |---|---|
 | `app_users` | Lưu tài khoản đăng nhập, mật khẩu đã hash, vai trò `ADMIN`, `STAFF`, `USER`. |
 | `password_reset_otps` | Lưu OTP quên mật khẩu đã hash, hạn dùng, số lần nhập sai và thời điểm đã dùng. |
+| `email_verification_otps` | Lưu OTP xác thực email đã hash, hạn dùng, số lần nhập sai, số lần gửi lại và thời điểm đã dùng. |
+| `system_settings` | Lưu cấu hình vận hành do Admin quản lý như thông tin hỗ trợ, thời hạn giữ chỗ và cảnh báo hợp đồng. |
 | `tenant_profiles` | Lưu hồ sơ khách thuê, thông tin cá nhân/doanh nghiệp, mã số thuế, ngành kinh doanh. |
 | `tenant_documents` | Lưu metadata giấy tờ khách thuê upload; file thật nằm trong thư mục `backend/uploads`. |
 | `areas` | Lưu khu/khu vực mặt bằng, ví dụ khu A Food Court, khu B Kiosk. |
 | `stalls` | Lưu từng gian hàng, diện tích, giá thuê, tiền cọc, vị trí lưới mặt bằng và trạng thái. |
+| `public_lease_inquiries` | Lưu yêu cầu tư vấn thuê do Visitor gửi, gian quan tâm, thông tin liên hệ và trạng thái Staff xử lý. |
 | `lease_applications` | Lưu đơn đăng ký thuê gian, thời hạn thuê mong muốn, trạng thái xét duyệt. |
 | `lease_contracts` | Lưu hợp đồng chính thức sau khi khách đặt cọc và nhân viên tạo hợp đồng. |
 | `payment_transactions` | Lưu cả tiền cọc và hóa đơn tiền thuê tháng để dễ báo cáo công nợ/doanh thu. |
 | `notifications` | Lưu thông báo nhắc hạn hợp đồng, nhắc hóa đơn, trạng thái đã đọc/chưa đọc. |
 
-Ghi chú: chức năng `Việc cần làm` ở Day 13-14 không tạo bảng riêng. Backend tổng hợp task động từ các bảng `lease_applications`, `payment_transactions`, `lease_contracts` và `notifications`.
+Ghi chú: chức năng `Việc cần làm` không tạo bảng riêng. Backend tổng hợp task động từ các bảng `lease_applications`, `payment_transactions`, `lease_contracts` và `notifications`.
 
 ## Quan hệ chính
 
 | Quan hệ | Ý nghĩa |
 |---|---|
 | `app_users` 1-1 `tenant_profiles` | Một tài khoản khách thuê có một hồ sơ thuê. |
+| `app_users` 1-n `email_verification_otps` | Một tài khoản có thể phát sinh nhiều lượt xác thực/gửi lại OTP theo email; chỉ mã mới nhất chưa dùng được chấp nhận. |
 | `areas` 1-n `stalls` | Một khu có nhiều gian hàng. |
+| `stalls` 1-n `public_lease_inquiries` | Một gian có thể nhận nhiều yêu cầu tư vấn; yêu cầu cũng có thể không chọn trước gian cụ thể. |
 | `tenant_profiles` 1-n `tenant_documents` | Một hồ sơ có nhiều giấy tờ upload. |
 | `tenant_profiles` 1-n `lease_applications` | Một khách thuê có thể gửi nhiều đơn thuê. |
 | `stalls` 1-n `lease_applications` | Một gian có thể được nhiều khách gửi đơn qua các thời điểm khác nhau. |
@@ -133,6 +140,8 @@ DEPOSIT
 MONTHLY_RENT
 ```
 
+Các cột `transaction_code`, `provider_transaction_code`, `provider_response_code` và `payment_initiated_at` lưu mã tham chiếu merchant, mã giao dịch/mã phản hồi VNPay và thời điểm khởi tạo thanh toán. Callback chỉ cập nhật `PAID` sau khi chữ ký HMAC-SHA512, số tiền và hai mã trạng thái VNPay đều hợp lệ.
+
 ## Lý do thiết kế
 
 - Tách `app_users` và `tenant_profiles` để hệ thống vừa quản lý đăng nhập, vừa quản lý hồ sơ thuê chi tiết.
@@ -147,7 +156,7 @@ MONTHLY_RENT
 File chính nên dùng khi nộp và chạy MySQL:
 
 ```text
-backend/database/stalllease_manager_mysql_day16.sql
+backend/database/stalllease_manager_mysql.sql
 ```
 
 File này có:
@@ -178,13 +187,13 @@ PowerShell dễ báo lỗi với toán tử `<`. Dùng script đã tạo:
 
 ```powershell
 cd "C:\Java\Project_StallLease_Manager\StallLease Manager\backend\database"
-.\import-day16.ps1
+.\import-mysql.ps1
 ```
 
 Nếu MySQL không nằm trong PATH, truyền đường dẫn trực tiếp:
 
 ```powershell
-.\import-day16.ps1 -MysqlPath "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe"
+.\import-mysql.ps1 -MysqlPath "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe"
 ```
 
 Sau khi nhập mật khẩu MySQL, nếu chạy thành công, MySQL Workbench sẽ có database:
@@ -226,3 +235,18 @@ Hoặc chạy riêng backend:
 cd "C:\Java\Project_StallLease_Manager\StallLease Manager\backend"
 .\mvnw.cmd spring-boot:run
 ```
+
+## Bổ sung vận hành Task 10-11
+
+- Profile `demo` tự sinh 8 hồ sơ khách thuê đã xác minh, 10 hợp đồng mẫu và 30 hóa đơn ba kỳ gần nhất. Dữ liệu gồm đủ hợp đồng đang hiệu lực, hết hạn, chấm dứt và hóa đơn đã thu, chưa thu, quá hạn, đã hủy.
+- `lease_contracts` lưu thêm `terminated_at`, `termination_reason`, `terminated_by_id` để truy vết việc chấm dứt hợp đồng.
+- `payment_transactions` lưu thêm `cancelled_at`, `cancellation_reason` để phân biệt hóa đơn bị hủy với hóa đơn chưa thanh toán.
+- `support_requests` lưu phiếu hỗ trợ của khách thuê, nhóm vấn đề, mức ưu tiên, trạng thái, phản hồi của nhân viên, người phụ trách và thời điểm giải quyết.
+
+Luồng hỗ trợ dùng các trạng thái:
+
+```text
+OPEN -> IN_PROGRESS -> WAITING_TENANT -> RESOLVED -> CLOSED
+```
+
+Khi chấm dứt hợp đồng đang hiệu lực, hệ thống trả gian hàng về `AVAILABLE` và tự hủy các hóa đơn tiền thuê còn `UNPAID` hoặc `OVERDUE` của hợp đồng đó.

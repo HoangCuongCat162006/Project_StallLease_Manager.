@@ -17,7 +17,7 @@ cd "C:\Java\Project_StallLease_Manager\StallLease Manager\backend"
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=demo"
 ```
 
-Demo profile dung H2 file database o `backend/data/stalllease_demo`, van tao bang va seed 30 gian hang nhu flow that.
+Demo profile dùng H2 in-memory, tự tạo lại bảng và seed 30 gian hàng mỗi lần khởi động; không cần giữ file database trong repository.
 
 Backend se chay o:
 

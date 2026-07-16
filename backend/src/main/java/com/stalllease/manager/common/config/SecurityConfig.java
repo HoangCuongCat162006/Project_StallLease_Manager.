@@ -1,6 +1,9 @@
 package com.stalllease.manager.common.config;
 
 import com.stalllease.manager.auth.security.JwtAuthenticationFilter;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
@@ -8,6 +11,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -27,9 +31,14 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final boolean h2ConsoleEnabled;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+    public SecurityConfig(
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            @Value("${spring.h2.console.enabled:false}") boolean h2ConsoleEnabled
+    ) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.h2ConsoleEnabled = h2ConsoleEnabled;
     }
 
     @Bean
@@ -41,23 +50,42 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, authException) ->
-                                response.sendError(HttpStatus.UNAUTHORIZED.value(), "Unauthorized"))
+                                writeSecurityError(response, HttpStatus.UNAUTHORIZED))
                         .accessDeniedHandler((request, response, accessDeniedException) ->
-                                response.sendError(HttpStatus.FORBIDDEN.value(), "Forbidden"))
+                                writeSecurityError(response, HttpStatus.FORBIDDEN))
                 )
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
-                        .requestMatchers("/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
-                        .requestMatchers("/api/public/**", "/actuator/health", "/h2-console/**").permitAll()
-                        .requestMatchers("/api/notifications/**").authenticated()
-                        .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "STAFF")
-                        .requestMatchers("/api/tenant/**").hasRole("USER")
-                        .requestMatchers("/api/auth/me").authenticated()
-                        .anyRequest().authenticated()
-                )
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
+                    auth.requestMatchers("/error").permitAll();
+                    auth.requestMatchers(
+                            "/api/auth/login",
+                            "/api/auth/register",
+                            "/api/auth/verify-email",
+                            "/api/auth/resend-verification"
+                    ).permitAll();
+                    auth.requestMatchers("/api/auth/forgot-password", "/api/auth/reset-password").permitAll();
+                    auth.requestMatchers("/api/public/**", "/actuator/health").permitAll();
+                    auth.requestMatchers("/api/payments/vnpay/return", "/api/payments/vnpay/ipn").permitAll();
+                    if (h2ConsoleEnabled) {
+                        auth.requestMatchers("/h2-console/**").permitAll();
+                    }
+                    auth.requestMatchers("/api/notifications/**").authenticated();
+                    auth.requestMatchers("/api/admin/users/**", "/api/admin/settings/**").hasRole("ADMIN");
+                    auth.requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "STAFF");
+                    auth.requestMatchers("/api/tenant/**").hasRole("USER");
+                    auth.requestMatchers("/api/auth/me").authenticated();
+                    auth.anyRequest().authenticated();
+                })
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
+    }
+
+    private void writeSecurityError(HttpServletResponse response, HttpStatus status) throws IOException {
+        response.setStatus(status.value());
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.getWriter().write("{\"status\":" + status.value()
+                + ",\"error\":\"" + status.getReasonPhrase() + "\"}");
     }
 
     @Bean

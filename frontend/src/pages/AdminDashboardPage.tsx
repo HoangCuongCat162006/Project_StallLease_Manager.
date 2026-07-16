@@ -16,14 +16,18 @@ import {
   Download,
   Map,
   MapPin,
+  Menu,
   FileText,
+  Headphones,
   PlusCircle,
   RefreshCw,
   ReceiptText,
   Search,
+  Settings,
   Store,
   Users,
   WalletCards,
+  X,
   XCircle,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -35,6 +39,7 @@ import { FilterSelect } from '../components/FilterSelect'
 import { StatusBadge } from '../components/StatusBadge'
 import {
   apiErrorMessage,
+  cancelRentInvoice,
   createLeaseContractFromApplication,
   createRentInvoiceForContract,
   downloadAdminTenantDocument,
@@ -56,6 +61,7 @@ import {
   markNotificationRead,
   renewLeaseContract,
   reviewLeaseApplication,
+  terminateLeaseContract,
   updateAdminTenantVerification,
   updateStallStatus,
 } from '../lib/api'
@@ -218,6 +224,7 @@ export function AdminDashboardPage() {
   const [revenueReport, setRevenueReport] = useState<RevenueReport | null>(null)
   const [notifications, setNotifications] = useState<AppNotification[]>([])
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [loadingNotifications, setLoadingNotifications] = useState(false)
   const [areaId, setAreaId] = useState('ALL')
   const [status, setStatus] = useState<StatusFilter>('ALL')
@@ -245,6 +252,8 @@ export function AdminDashboardPage() {
   const [creatingContractId, setCreatingContractId] = useState<number | null>(null)
   const [creatingInvoiceContractId, setCreatingInvoiceContractId] = useState<number | null>(null)
   const [renewingContractId, setRenewingContractId] = useState<number | null>(null)
+  const [terminatingContractId, setTerminatingContractId] = useState<number | null>(null)
+  const [cancellingInvoiceId, setCancellingInvoiceId] = useState<number | null>(null)
   const [renewingContract, setRenewingContract] = useState<LeaseContract | null>(null)
   const [renewEndDate, setRenewEndDate] = useState('')
   const [renewMonthlyRent, setRenewMonthlyRent] = useState('')
@@ -258,6 +267,21 @@ export function AdminDashboardPage() {
   const [message, setMessage] = useState('')
   const unreadNotifications = notifications.filter((notification) => notification.unread).length
   const urgentTasks = adminTasks.filter((task) => task.priority === 'URGENT' || task.priority === 'HIGH').length
+
+  useEffect(() => {
+    if (!mobileNavOpen) {
+      return
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setMobileNavOpen(false)
+      }
+    }
+
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [mobileNavOpen])
 
   const filters = useMemo(
     () => ({
@@ -691,6 +715,57 @@ export function AdminDashboardPage() {
     }
   }
 
+  async function handleTerminateContract(contract: LeaseContract) {
+    const reason = window.prompt(
+      `Nhập lý do chấm dứt hợp đồng ${contract.contractNumber}. Các hóa đơn chưa thanh toán sẽ được hủy:`,
+    )
+    if (!reason?.trim()) {
+      return
+    }
+
+    setTerminatingContractId(contract.id)
+    setError('')
+    setMessage('')
+    try {
+      const updated = await terminateLeaseContract(contract.id, { reason: reason.trim() })
+      const [invoiceData, summaryData, stallData] = await Promise.all([
+        getAdminRentInvoices(invoiceFilters),
+        getDashboardSummary(),
+        getAdminStalls(filters),
+      ])
+      setContracts((current) => current.map((item) => (item.id === updated.id ? updated : item)))
+      setRentInvoices(invoiceData)
+      setSummary(summaryData)
+      setStalls(stallData)
+      setMessage(`Đã chấm dứt hợp đồng ${updated.contractNumber} và trả ${updated.stallCode} về trạng thái sẵn sàng.`)
+    } catch (terminateError) {
+      setError(apiErrorMessage(terminateError, 'Không chấm dứt được hợp đồng.'))
+    } finally {
+      setTerminatingContractId(null)
+    }
+  }
+
+  async function handleCancelInvoice(invoice: RentInvoice) {
+    const reason = window.prompt(`Nhập lý do hủy hóa đơn kỳ ${invoice.billingPeriod} của ${invoice.stallCode}:`)
+    if (!reason?.trim()) {
+      return
+    }
+
+    setCancellingInvoiceId(invoice.id)
+    setError('')
+    setMessage('')
+    try {
+      const updated = await cancelRentInvoice(invoice.id, { reason: reason.trim() })
+      setRentInvoices((current) => current.map((item) => (item.id === updated.id ? updated : item)))
+      setSummary(await getDashboardSummary())
+      setMessage(`Đã hủy hóa đơn #${updated.id} kỳ ${updated.billingPeriod}.`)
+    } catch (cancelError) {
+      setError(apiErrorMessage(cancelError, 'Không hủy được hóa đơn.'))
+    } finally {
+      setCancellingInvoiceId(null)
+    }
+  }
+
   async function handleGenerateCurrentMonthInvoices() {
     setGeneratingInvoices(true)
     setError('')
@@ -764,8 +839,15 @@ export function AdminDashboardPage() {
   }
 
   return (
-    <div className="admin-shell">
-      <aside className="admin-sidebar">
+    <div className={`admin-shell ${mobileNavOpen ? 'admin-nav-open' : ''}`}>
+      <button
+        type="button"
+        className="admin-nav-backdrop"
+        aria-label="Đóng điều hướng quản trị"
+        tabIndex={mobileNavOpen ? 0 : -1}
+        onClick={() => setMobileNavOpen(false)}
+      />
+      <aside id="admin-navigation" className="admin-sidebar">
         <div className="admin-brand">
           <span className="brand-mark">
             <Building2 size={19} />
@@ -774,6 +856,14 @@ export function AdminDashboardPage() {
             <strong>StallLease</strong>
             <small>Operations</small>
           </span>
+          <button
+            type="button"
+            className="admin-nav-close"
+            aria-label="Đóng điều hướng quản trị"
+            onClick={() => setMobileNavOpen(false)}
+          >
+            <X size={20} />
+          </button>
         </div>
         <span className="sidebar-label">Điều hành</span>
         <nav className="admin-nav" aria-label="Điều hướng quản trị">
@@ -784,13 +874,34 @@ export function AdminDashboardPage() {
                 key={item.view}
                 type="button"
                 className={activeView === item.view ? 'active' : ''}
-                onClick={() => setActiveView(item.view)}
+                onClick={() => {
+                  setActiveView(item.view)
+                  setMobileNavOpen(false)
+                }}
               >
                 <Icon size={18} />
                 {item.label}
               </button>
             )
           })}
+          <button type="button" onClick={() => { setMobileNavOpen(false); navigate('/admin/inquiries') }}>
+            <ClipboardList size={18} />
+            Yêu cầu tư vấn
+          </button>
+          <button type="button" onClick={() => { setMobileNavOpen(false); navigate('/admin/catalog') }}>
+            <Store size={18} />
+            CRUD khu / gian
+          </button>
+          <button type="button" onClick={() => { setMobileNavOpen(false); navigate('/admin/support') }}>
+            <Headphones size={18} />
+            Hỗ trợ khách thuê
+          </button>
+          {user?.role === 'ADMIN' ? (
+            <button type="button" onClick={() => { setMobileNavOpen(false); navigate('/admin/system') }}>
+              <Settings size={18} />
+              User / cấu hình
+            </button>
+          ) : null}
         </nav>
         <div className="sidebar-footer">
           <span className="live-dot" />
@@ -800,6 +911,16 @@ export function AdminDashboardPage() {
 
       <main className="admin-main">
         <header className="admin-topbar">
+          <button
+            type="button"
+            className="admin-mobile-menu-toggle"
+            aria-label="Mở điều hướng quản trị"
+            aria-controls="admin-navigation"
+            aria-expanded={mobileNavOpen}
+            onClick={() => setMobileNavOpen(true)}
+          >
+            <Menu size={20} />
+          </button>
           <div>
             <p className="eyebrow">Không gian quản trị</p>
             <h1>{title}</h1>
@@ -973,8 +1094,10 @@ export function AdminDashboardPage() {
             loading={loading}
             creatingInvoiceContractId={creatingInvoiceContractId}
             renewingContractId={renewingContractId}
+            terminatingContractId={terminatingContractId}
             onCreateInvoice={handleCreateRentInvoice}
             onRenewContract={openRenewContract}
+            onTerminateContract={handleTerminateContract}
           />
         ) : null}
 
@@ -984,9 +1107,11 @@ export function AdminDashboardPage() {
             loading={loading}
             generating={generatingInvoices}
             exporting={exportingInvoices}
+            cancellingInvoiceId={cancellingInvoiceId}
             summary={summary}
             onGenerateCurrentMonth={handleGenerateCurrentMonthInvoices}
             onExportCsv={handleExportInvoicesCsv}
+            onCancelInvoice={handleCancelInvoice}
           />
         ) : null}
 
@@ -1614,15 +1739,19 @@ function ContractsWorkspace({
   loading,
   creatingInvoiceContractId,
   renewingContractId,
+  terminatingContractId,
   onCreateInvoice,
   onRenewContract,
+  onTerminateContract,
 }: {
   contracts: LeaseContract[]
   loading: boolean
   creatingInvoiceContractId: number | null
   renewingContractId: number | null
+  terminatingContractId: number | null
   onCreateInvoice: (id: number) => void
   onRenewContract: (contract: LeaseContract) => void
+  onTerminateContract: (contract: LeaseContract) => void
 }) {
   if (loading) {
     return <div className="chart-loading">Đang tải danh sách hợp đồng...</div>
@@ -1695,6 +1824,20 @@ function ContractsWorkspace({
                 <PlusCircle size={16} />
                 {creatingInvoiceContractId === contract.id ? 'Đang tạo...' : 'Tạo hóa đơn tháng'}
               </button>
+            ) : null}
+            {contract.status === 'ACTIVE' ? (
+              <button
+                type="button"
+                className="invoice-cancel-button"
+                disabled={terminatingContractId === contract.id}
+                onClick={() => onTerminateContract(contract)}
+              >
+                <XCircle size={16} />
+                {terminatingContractId === contract.id ? 'Đang chấm dứt...' : 'Chấm dứt'}
+              </button>
+            ) : null}
+            {contract.status === 'TERMINATED' && contract.terminationReason ? (
+              <small className="lifecycle-reason">Lý do: {contract.terminationReason}</small>
             ) : null}
           </div>
         </article>
@@ -1989,17 +2132,21 @@ function InvoicesWorkspace({
   loading,
   generating,
   exporting,
+  cancellingInvoiceId,
   summary,
   onGenerateCurrentMonth,
   onExportCsv,
+  onCancelInvoice,
 }: {
   invoices: RentInvoice[]
   loading: boolean
   generating: boolean
   exporting: boolean
+  cancellingInvoiceId: number | null
   summary: DashboardSummary | null
   onGenerateCurrentMonth: () => void
   onExportCsv: () => void
+  onCancelInvoice: (invoice: RentInvoice) => void
 }) {
   if (loading) {
     return <div className="chart-loading">Đang tải danh sách hóa đơn...</div>
@@ -2066,6 +2213,20 @@ function InvoicesWorkspace({
                 <strong>{formatVnd(invoice.amount)}</strong>
                 <PaymentStatusPill status={invoice.status} />
                 {invoice.transactionCode ? <span>{invoice.transactionCode}</span> : null}
+                {invoice.status === 'UNPAID' || invoice.status === 'OVERDUE' ? (
+                  <button
+                    type="button"
+                    className="invoice-cancel-button"
+                    disabled={cancellingInvoiceId === invoice.id}
+                    onClick={() => onCancelInvoice(invoice)}
+                  >
+                    <XCircle size={15} />
+                    {cancellingInvoiceId === invoice.id ? 'Đang hủy...' : 'Hủy hóa đơn'}
+                  </button>
+                ) : null}
+                {invoice.status === 'CANCELLED' && invoice.cancellationReason ? (
+                  <small className="lifecycle-reason">{invoice.cancellationReason}</small>
+                ) : null}
               </div>
             </article>
           ))}

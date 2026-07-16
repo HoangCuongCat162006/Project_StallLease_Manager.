@@ -83,9 +83,9 @@ export function HomePage() {
               <Store size={18} />
               Xem gian trống
             </Link>
-            <Link to="/admin" className="secondary-button">
+            <Link to="/lease-inquiry" className="secondary-button">
               <LayoutGrid size={18} />
-              Mở dashboard
+              Nhận tư vấn thuê
             </Link>
           </div>
           <div className="hero-trust-row" aria-label="Lợi ích nổi bật">

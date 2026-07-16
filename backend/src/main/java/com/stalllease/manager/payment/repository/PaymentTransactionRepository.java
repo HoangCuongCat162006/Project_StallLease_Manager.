@@ -22,6 +22,11 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
 
     List<PaymentTransaction> findByTypeOrderByDueAtDescCreatedAtDesc(PaymentType type);
 
+    List<PaymentTransaction> findByLeaseContractAndTypeOrderByDueAtDescCreatedAtDesc(
+            LeaseContract leaseContract,
+            PaymentType type
+    );
+
     List<PaymentTransaction> findByTypeAndStatusAndDueAtBefore(
             PaymentType type,
             PaymentStatus status,
@@ -34,6 +39,8 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
     );
 
     Optional<PaymentTransaction> findByIdAndLeaseContractTenantProfile(Long id, TenantProfile tenantProfile);
+
+    Optional<PaymentTransaction> findByTransactionCode(String transactionCode);
 
     boolean existsByLeaseContractAndTypeAndBillingPeriod(
             LeaseContract leaseContract,

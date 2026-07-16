@@ -10,6 +10,7 @@ target/
 *.class
 *.jar
 *.war
+!backend/.mvn/wrapper/maven-wrapper.jar
 
 # Node.js / Frontend
 node_modules/
@@ -29,6 +30,9 @@ coverage/
 
 # Runtime files
 uploads/
+backend/data/
+*.mv.db
+*.trace.db
 
 # Generated inspection files
 *.inspect.ndjson

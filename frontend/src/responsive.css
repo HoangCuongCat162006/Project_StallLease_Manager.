@@ -1,0 +1,562 @@
+/* Task 12: application-wide responsive and interaction hardening. */
+html,
+body,
+#root {
+  max-width: 100%;
+}
+
+body {
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+input,
+select,
+textarea,
+.form-field,
+.search-field,
+.select-field,
+.filter-select,
+.admin-main,
+.management-card,
+.tenant-form,
+.document-panel {
+  min-width: 0;
+}
+
+p,
+h1,
+h2,
+h3,
+strong,
+small,
+span {
+  overflow-wrap: anywhere;
+}
+
+.table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-gutter: stable;
+}
+
+.admin-table,
+.management-table {
+  min-width: 720px;
+}
+
+.admin-mobile-menu-toggle,
+.admin-nav-close,
+.admin-nav-backdrop {
+  display: none;
+}
+
+.filter-select-menu,
+.notification-list {
+  max-height: min(420px, 55dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 1080px) {
+  .public-shell .site-nav,
+  .tenant-shell .site-nav,
+  .extended-nav-shell .site-nav {
+    position: fixed;
+    top: 84px;
+    right: 14px;
+    left: 14px;
+    width: auto;
+    max-height: calc(100dvh - 98px);
+    overscroll-behavior: contain;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.2);
+  }
+
+  .public-shell .site-nav a,
+  .public-shell .nav-button,
+  .public-shell .user-chip,
+  .tenant-shell .site-nav a,
+  .tenant-shell .nav-button,
+  .tenant-shell .user-chip,
+  .extended-nav-shell .site-nav a,
+  .extended-nav-shell .nav-button,
+  .extended-nav-shell .user-chip {
+    min-height: 48px;
+  }
+}
+
+@media (max-width: 980px) {
+  .admin-shell {
+    display: block;
+    min-height: 100dvh;
+  }
+
+  .admin-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 170;
+    display: flex;
+    width: min(310px, 86vw);
+    height: 100dvh;
+    padding: 18px 14px;
+    border-right: 1px solid rgba(148, 163, 184, 0.16);
+    border-bottom: 0;
+    overflow: hidden;
+    visibility: hidden;
+    transform: translateX(-104%);
+    transition: transform 220ms ease, visibility 220ms ease;
+  }
+
+  .admin-nav-open .admin-sidebar {
+    visibility: visible;
+    transform: translateX(0);
+  }
+
+  .admin-brand {
+    display: flex;
+    width: 100%;
+    padding: 2px 5px 18px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.13);
+  }
+
+  .admin-brand .brand-copy {
+    display: grid;
+  }
+
+  .admin-nav-close {
+    display: inline-grid;
+    width: 42px;
+    height: 42px;
+    margin-left: auto;
+    flex: 0 0 42px;
+    place-items: center;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 11px;
+    color: #e2e8f0;
+    background: rgba(255, 255, 255, 0.06);
+    cursor: pointer;
+  }
+
+  .sidebar-label {
+    display: block;
+  }
+
+  .admin-nav {
+    display: grid;
+    align-content: start;
+    gap: 5px;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .admin-nav button {
+    width: 100%;
+    flex: none;
+    padding-inline: 12px;
+  }
+
+  .sidebar-footer {
+    display: flex;
+  }
+
+  .admin-nav-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 160;
+    display: block;
+    border: 0;
+    background: rgba(15, 23, 42, 0.48);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    cursor: pointer;
+    backdrop-filter: blur(3px);
+    transition: opacity 220ms ease, visibility 220ms ease;
+  }
+
+  .admin-nav-open .admin-nav-backdrop {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .admin-mobile-menu-toggle {
+    display: inline-grid;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    place-items: center;
+    border: 1px solid var(--ui-line);
+    border-radius: 12px;
+    color: var(--ui-primary-dark);
+    background: #ffffff;
+    box-shadow: var(--ui-shadow-xs);
+    cursor: pointer;
+  }
+
+  .admin-topbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+  }
+
+  .admin-topbar > div:first-of-type {
+    min-width: 0;
+  }
+
+  .admin-topbar h1 {
+    font-size: clamp(1.55rem, 5vw, 2.15rem);
+  }
+
+  .admin-actions {
+    align-self: center;
+  }
+
+  .admin-main {
+    width: 100%;
+    padding: 22px clamp(16px, 3vw, 28px) 48px;
+  }
+
+  .management-content,
+  .public-inquiry-page,
+  .support-page {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 760px) {
+  .section-wrap,
+  .catalog-page,
+  .detail-page,
+  .tenant-page,
+  .application-page,
+  .contract-page,
+  .payment-page,
+  .notification-page,
+  .tenant-dashboard-page,
+  .support-page {
+    width: min(100% - 24px, 1220px);
+  }
+
+  .catalog-heading,
+  .tenant-heading,
+  .management-card,
+  .support-ticket-card,
+  .chart-card,
+  .table-card,
+  .admin-floor-map,
+  .stall-control-panel,
+  .task-workspace,
+  .invoice-admin-workspace,
+  .report-workspace {
+    padding: clamp(17px, 4vw, 22px);
+  }
+
+  .catalog-heading h1,
+  .tenant-heading h1,
+  .management-title h1 {
+    font-size: clamp(1.45rem, 7vw, 2rem);
+  }
+
+  .section-heading,
+  .catalog-heading,
+  .tenant-heading,
+  .notification-toolbar,
+  .invoice-toolbar,
+  .management-toolbar,
+  .support-ticket-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .profile-status-card,
+  .management-search,
+  .management-toolbar > *,
+  .invoice-toolbar-actions,
+  .invoice-toolbar-actions > *,
+  .notification-toolbar > button {
+    width: 100%;
+  }
+
+  .invoice-toolbar-actions > *,
+  .management-actions > * {
+    flex: 1 1 180px;
+  }
+
+  .task-card,
+  .contract-admin-card,
+  .invoice-admin-card,
+  .application-admin-card,
+  .tenant-admin-card {
+    align-items: start;
+  }
+
+  .contract-admin-actions,
+  .invoice-admin-side,
+  .task-card > button {
+    width: 100%;
+  }
+
+  .contract-admin-actions > *,
+  .invoice-admin-side > * {
+    flex: 1 1 160px;
+  }
+
+  .notification-popover {
+    position: fixed;
+    top: 76px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-height: calc(100dvh - 88px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .renewal-dialog-backdrop {
+    align-items: end;
+    padding: 0;
+  }
+
+  .renewal-dialog {
+    width: 100%;
+    max-height: calc(100dvh - 20px);
+    padding: 22px 18px max(22px, env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+  }
+
+  .management-table,
+  .admin-table {
+    min-width: 680px;
+  }
+}
+
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  textarea {
+    min-height: 112px;
+  }
+
+  .site-header {
+    padding-right: max(14px, env(safe-area-inset-right));
+    padding-left: max(14px, env(safe-area-inset-left));
+  }
+
+  .management-topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+
+  .management-back-link {
+    min-width: 0;
+  }
+
+  .management-title {
+    min-width: 0;
+    text-align: left;
+  }
+
+  .management-title .eyebrow {
+    display: none;
+  }
+
+  .management-user {
+    align-self: start;
+  }
+
+  .management-content {
+    padding: 18px 12px 54px;
+  }
+
+  .management-card,
+  .public-inquiry-copy,
+  .public-inquiry-form {
+    padding: 19px;
+  }
+
+  .management-list article,
+  .management-toolbar {
+    gap: 13px;
+  }
+
+  .row-actions,
+  .management-actions {
+    width: 100%;
+  }
+
+  .row-actions > *,
+  .management-actions > * {
+    flex: 1 1 140px;
+    justify-content: center;
+  }
+
+  .support-ticket-meta {
+    display: grid;
+    gap: 6px;
+  }
+
+  .support-status,
+  .support-priority {
+    align-self: flex-start;
+  }
+
+  .segmented-control {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+
+  .chatbot-widget {
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: max(10px, env(safe-area-inset-left));
+  }
+
+  .chatbot-panel {
+    width: 100%;
+    max-height: calc(100dvh - 92px - env(safe-area-inset-bottom));
+  }
+
+  .chatbot-toggle {
+    justify-self: end;
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-main {
+    padding: 16px 12px 40px;
+  }
+
+  .admin-topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 9px;
+  }
+
+  .admin-topbar .eyebrow,
+  .admin-user {
+    display: none;
+  }
+
+  .admin-topbar h1 {
+    margin: 0;
+    font-size: clamp(1.28rem, 6vw, 1.65rem);
+  }
+
+  .admin-actions {
+    width: auto;
+    justify-content: flex-end;
+  }
+
+  .kpi-grid,
+  .tenant-dashboard-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpi-grid .kpi-card,
+  .tenant-kpi-card {
+    min-height: 104px;
+    padding: 14px;
+  }
+
+  .payment-timeline,
+  .tenant-quick-links,
+  .tenant-admin-summary,
+  .tenant-verification-actions,
+  .status-action-grid,
+  .review-action-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vnpay-return-actions > *,
+  .hero-actions > *,
+  .detail-cta-group > * {
+    width: 100%;
+  }
+
+  .vnpay-return-card {
+    border-radius: 20px;
+  }
+
+  .vnpay-reference {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  .vnpay-reference svg {
+    grid-row: auto;
+    justify-self: center;
+  }
+
+  .notification-popover-heading {
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 380px) {
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+  }
+
+  .kpi-grid,
+  .tenant-dashboard-kpis,
+  .invoice-summary-row,
+  .task-summary-row {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-mobile-menu-toggle,
+  .admin-actions .icon-button {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .primary-button,
+  .secondary-button,
+  .nav-button,
+  .admin-nav button,
+  .row-actions button,
+  .table-action-button,
+  .filter-select-trigger,
+  .filter-select-menu button {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-sidebar,
+  .admin-nav-backdrop {
+    transition: none;
+  }
+}

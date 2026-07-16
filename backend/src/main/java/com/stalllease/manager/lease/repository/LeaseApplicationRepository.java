@@ -21,6 +21,8 @@ public interface LeaseApplicationRepository extends JpaRepository<LeaseApplicati
 
     long countByStatus(LeaseApplicationStatus status);
 
+    boolean existsByStall(Stall stall);
+
     boolean existsByTenantProfileAndStallAndStatusIn(
             TenantProfile tenantProfile,
             Stall stall,

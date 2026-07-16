@@ -2,6 +2,7 @@ import {
   CalendarDays,
   CheckCircle2,
   CreditCard,
+  Download,
   FileText,
   Loader2,
   MapPin,
@@ -10,7 +11,13 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useEffect, useMemo, useState } from 'react'
-import { apiErrorMessage, getMyRentInvoices, payRentInvoice } from '../lib/api'
+import {
+  apiErrorMessage,
+  createVnPayRentPayment,
+  downloadMyRentInvoice,
+  getMyRentInvoices,
+  payRentInvoice,
+} from '../lib/api'
 import { formatVnd, paymentMethodLabel, paymentStatusLabel } from '../lib/format'
 import type { PaymentStatus, RentInvoice } from '../types'
 
@@ -23,6 +30,8 @@ export function TenantPaymentsPage() {
   const [invoices, setInvoices] = useState<RentInvoice[]>([])
   const [loading, setLoading] = useState(true)
   const [payingId, setPayingId] = useState<number | null>(null)
+  const [payingMode, setPayingMode] = useState<'vnpay' | 'mock' | null>(null)
+  const [downloadingId, setDownloadingId] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
@@ -71,12 +80,18 @@ export function TenantPaymentsPage() {
     )
   }, [invoices])
 
-  async function handlePay(invoice: RentInvoice) {
+  async function handlePay(invoice: RentInvoice, mode: 'vnpay' | 'mock') {
     setPayingId(invoice.id)
+    setPayingMode(mode)
     setError('')
     setMessage('')
 
     try {
+      if (mode === 'vnpay') {
+        const payment = await createVnPayRentPayment(invoice.id)
+        window.location.assign(payment.paymentUrl)
+        return
+      }
       const paid = await payRentInvoice(invoice.id, {
         payerName: 'Khách thuê',
         note: `Thanh toán hóa đơn kỳ ${invoice.billingPeriod}`,
@@ -87,6 +102,29 @@ export function TenantPaymentsPage() {
       setError(apiErrorMessage(payError, 'Không thanh toán được hóa đơn. Vui lòng thử lại.'))
     } finally {
       setPayingId(null)
+      setPayingMode(null)
+    }
+  }
+
+  async function handleDownload(invoice: RentInvoice) {
+    setDownloadingId(invoice.id)
+    setError('')
+    setMessage('')
+    try {
+      const blob = await downloadMyRentInvoice(invoice.id)
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = `hoa-don-${invoice.billingPeriod}-${invoice.id}.pdf`
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      URL.revokeObjectURL(url)
+      setMessage(`Đã tải hóa đơn PDF kỳ ${invoice.billingPeriod}.`)
+    } catch (downloadError) {
+      setError(apiErrorMessage(downloadError, 'Không tải được hóa đơn PDF. Vui lòng thử lại.'))
+    } finally {
+      setDownloadingId(null)
     }
   }
 
@@ -100,7 +138,7 @@ export function TenantPaymentsPage() {
         <div>
           <p className="eyebrow">Thanh toán</p>
           <h1>Hóa đơn tiền thuê của tôi</h1>
-          <p>Theo dõi tiền thuê theo tháng, hạn thanh toán và lịch sử giao dịch đã hoàn tất.</p>
+          <p>Theo dõi tiền thuê theo tháng, thanh toán qua VNPay sandbox hoặc mock và tải hóa đơn PDF.</p>
         </div>
       </div>
 
@@ -126,7 +164,10 @@ export function TenantPaymentsPage() {
               key={invoice.id}
               invoice={invoice}
               paying={payingId === invoice.id}
+              payingMode={payingId === invoice.id ? payingMode : null}
+              downloading={downloadingId === invoice.id}
               onPay={handlePay}
+              onDownload={handleDownload}
             />
           ))}
         </div>
@@ -150,11 +191,17 @@ function PaymentSummaryCard({ label, value, icon }: { label: string; value: stri
 function TenantInvoiceCard({
   invoice,
   paying,
+  payingMode,
+  downloading,
   onPay,
+  onDownload,
 }: {
   invoice: RentInvoice
   paying: boolean
-  onPay: (invoice: RentInvoice) => void
+  payingMode: 'vnpay' | 'mock' | null
+  downloading: boolean
+  onPay: (invoice: RentInvoice, mode: 'vnpay' | 'mock') => void
+  onDownload: (invoice: RentInvoice) => void
 }) {
   const canPay = invoice.status === 'UNPAID' || invoice.status === 'OVERDUE'
 
@@ -198,12 +245,28 @@ function TenantInvoiceCard({
       {invoice.transactionCode ? <p className="invoice-code">Mã giao dịch: {invoice.transactionCode}</p> : null}
       {invoice.paidAt ? <p className="invoice-code">Đã thanh toán: {formatDateTime(invoice.paidAt)}</p> : null}
 
-      {canPay ? (
-        <button type="button" className="contract-download-button" disabled={paying} onClick={() => onPay(invoice)}>
-          {paying ? <Loader2 size={17} /> : <CreditCard size={17} />}
-          {paying ? 'Đang thanh toán...' : 'Thanh toán demo'}
-        </button>
+      {invoice.status === 'CANCELLED' && invoice.cancellationReason ? (
+        <p className="lifecycle-notice">Hóa đơn đã hủy: {invoice.cancellationReason}</p>
       ) : null}
+
+      <div className="payment-action-group">
+        {canPay ? (
+          <>
+            <button type="button" className="contract-download-button" disabled={paying} onClick={() => onPay(invoice, 'vnpay')}>
+              {payingMode === 'vnpay' ? <Loader2 size={17} /> : <CreditCard size={17} />}
+              {payingMode === 'vnpay' ? 'Đang chuyển VNPay...' : 'Thanh toán qua VNPay'}
+            </button>
+            <button type="button" className="secondary-button mock-payment-button" disabled={paying} onClick={() => onPay(invoice, 'mock')}>
+              {payingMode === 'mock' ? <Loader2 size={17} /> : <WalletCards size={17} />}
+              {payingMode === 'mock' ? 'Đang xử lý mock...' : 'Thanh toán mock'}
+            </button>
+          </>
+        ) : null}
+        <button type="button" className="secondary-button invoice-download-button" disabled={downloading} onClick={() => onDownload(invoice)}>
+          {downloading ? <Loader2 size={17} /> : <Download size={17} />}
+          {downloading ? 'Đang tạo PDF...' : 'Tải hóa đơn PDF'}
+        </button>
+      </div>
     </article>
   )
 }

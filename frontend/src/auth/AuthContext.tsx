@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { getCurrentUser, loginUser, registerUser } from '../lib/api'
+import { getCurrentUser, loginUser, registerUser, verifyEmailUser } from '../lib/api'
 import {
   clearAuthSession,
   getAccessToken,
@@ -64,7 +64,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return response
       },
       register: async (payload) => {
-        const response = await registerUser(payload)
+        return registerUser(payload)
+      },
+      verifyEmail: async (payload) => {
+        const response = await verifyEmailUser(payload)
         saveAuthSession(response)
         setToken(response.accessToken)
         setUser(response.user)

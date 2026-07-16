@@ -18,6 +18,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import {
   apiErrorMessage,
   createLeaseApplication,
+  createVnPayDepositPayment,
   getMyLeaseApplications,
   getStall,
   getTenantProfile,
@@ -53,6 +54,7 @@ export function TenantApplicationsPage() {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [payingId, setPayingId] = useState<number | null>(null)
+  const [payingMode, setPayingMode] = useState<'vnpay' | 'mock' | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
@@ -138,12 +140,18 @@ export function TenantApplicationsPage() {
     }
   }
 
-  async function handlePayDeposit(applicationId: number) {
+  async function handlePayDeposit(applicationId: number, mode: 'vnpay' | 'mock') {
     setPayingId(applicationId)
+    setPayingMode(mode)
     setError('')
     setMessage('')
 
     try {
+      if (mode === 'vnpay') {
+        const payment = await createVnPayDepositPayment(applicationId)
+        window.location.assign(payment.paymentUrl)
+        return
+      }
       const paid = await payLeaseApplicationDeposit(applicationId, {
         payerName: profile?.displayName,
         note: 'Thanh toán cọc demo từ giao diện tenant',
@@ -154,6 +162,7 @@ export function TenantApplicationsPage() {
       setError(apiErrorMessage(paymentError, 'Không thanh toán được tiền cọc. Vui lòng thử lại.'))
     } finally {
       setPayingId(null)
+      setPayingMode(null)
     }
   }
 
@@ -168,7 +177,7 @@ export function TenantApplicationsPage() {
           <p className="eyebrow">Đăng ký thuê gian hàng</p>
           <h1>Gửi đơn thuê và đặt cọc giữ chỗ</h1>
           <p>
-            Theo dõi trạng thái hồ sơ thuê, phản hồi từ staff và thanh toán cọc demo khi đơn đã được duyệt.
+            Theo dõi trạng thái hồ sơ thuê, phản hồi từ staff và thanh toán cọc qua VNPay sandbox hoặc chế độ mock.
           </p>
         </div>
         <Link to="/stalls" className="secondary-button application-back">
@@ -311,6 +320,7 @@ export function TenantApplicationsPage() {
                   key={application.id}
                   application={application}
                   paying={payingId === application.id}
+                  payingMode={payingId === application.id ? payingMode : null}
                   onPayDeposit={handlePayDeposit}
                 />
               ))}
@@ -325,11 +335,13 @@ export function TenantApplicationsPage() {
 function ApplicationItem({
   application,
   paying,
+  payingMode,
   onPayDeposit,
 }: {
   application: LeaseApplication
   paying: boolean
-  onPayDeposit: (applicationId: number) => void
+  payingMode: 'vnpay' | 'mock' | null
+  onPayDeposit: (applicationId: number, mode: 'vnpay' | 'mock') => void
 }) {
   const canPayDeposit = application.status === 'DEPOSIT_PENDING' && application.depositPaymentStatus === 'UNPAID'
 
@@ -359,7 +371,13 @@ function ApplicationItem({
       {application.reviewNote ? <p className="review-note">{application.reviewNote}</p> : null}
 
       {application.depositPaymentStatus ? (
-        <DepositPanel application={application} canPay={canPayDeposit} paying={paying} onPayDeposit={onPayDeposit} />
+        <DepositPanel
+          application={application}
+          canPay={canPayDeposit}
+          paying={paying}
+          payingMode={payingMode}
+          onPayDeposit={onPayDeposit}
+        />
       ) : null}
     </article>
   )
@@ -389,12 +407,14 @@ function DepositPanel({
   application,
   canPay,
   paying,
+  payingMode,
   onPayDeposit,
 }: {
   application: LeaseApplication
   canPay: boolean
   paying: boolean
-  onPayDeposit: (applicationId: number) => void
+  payingMode: 'vnpay' | 'mock' | null
+  onPayDeposit: (applicationId: number, mode: 'vnpay' | 'mock') => void
 }) {
   return (
     <div className="deposit-card">
@@ -437,10 +457,16 @@ function DepositPanel({
       </div>
 
       {canPay ? (
-        <button type="button" className="deposit-action" disabled={paying} onClick={() => onPayDeposit(application.id)}>
-          {paying ? <Loader2 size={17} /> : <CreditCard size={17} />}
-          {paying ? 'Đang thanh toán...' : 'Thanh toán cọc demo'}
-        </button>
+        <div className="payment-action-group">
+          <button type="button" className="deposit-action" disabled={paying} onClick={() => onPayDeposit(application.id, 'vnpay')}>
+            {payingMode === 'vnpay' ? <Loader2 size={17} /> : <CreditCard size={17} />}
+            {payingMode === 'vnpay' ? 'Đang chuyển VNPay...' : 'Thanh toán qua VNPay'}
+          </button>
+          <button type="button" className="secondary-button mock-payment-button" disabled={paying} onClick={() => onPayDeposit(application.id, 'mock')}>
+            {payingMode === 'mock' ? <Loader2 size={17} /> : <WalletCards size={17} />}
+            {payingMode === 'mock' ? 'Đang xử lý mock...' : 'Thanh toán mock'}
+          </button>
+        </div>
       ) : null}
     </div>
   )
